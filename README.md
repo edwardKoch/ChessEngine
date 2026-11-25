@@ -109,7 +109,12 @@ As part of our agentic workflow roadmap, we methodically inspect the codebase an
 
 3. **Performance & Architecture Refactoring**:
    * **Bitboard Board Representation**: Explore upgrading or augmenting array-based board representation with 64-bit bitboards for blazing-fast parallel sliding piece attacks and move generation.
-   * **Multi-threaded Search (SMP)**: Implement Lazy SMP (Symmetric Multi-Processing) or parallel alpha-beta search utilizing C++ threads.
+   * **Multi-threaded Search (SMP - Approach 1: Root Parallelism)**: Implement parallel alpha-beta search at the root using C++ threads (`std::thread` / `std::async`).
+     * *Architectural Plan*:
+       1. **Move Partitioning**: Generate and order root moves in `ChessAI::getBestMove()`.
+       2. **Thread Isolation**: Provide each worker thread with a cloned or FEN-initialized independent `Board` instance to avoid mutex contention on mutable board state arrays (`Board::board`, `moveHistory`, etc.).
+       3. **Subtree Evaluation**: Execute `miniMax()` on respective root move subtrees in parallel across available CPU cores (`std::hardware_concurrency()`).
+       4. **Result Aggregation**: Gather evaluations and principal variations from all worker threads at the root, picking the absolute best move.
 
 4. **Testing, Benchmarking & Tooling**:
    * **High-Resolution Benchmarking**: Microsecond/millisecond timing with precise Nodes Per Second (NPS) reporting and comparative benchmarks.

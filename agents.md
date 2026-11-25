@@ -93,3 +93,8 @@ To ensure zero regressions across code changes, any future modifications to boar
 4. **Documentation Maintenance**:
    - Whenever new features, CLI arguments, build options, or workflow changes are implemented, corresponding updates must always be made to `README.md` and `agents.md` as a standard part of task completion.
 
+5. **Performance Tracking & Optimization Principle**:
+   - Changes must either improve the codebase (cleaner architecture, bug fixes) or enhance performance (higher nodes-per-second / reduced node search times).
+   - Any refactoring or optimization to move generation or search must be benchmarked using `ChessEngine.exe --perft` against our documented baseline perft scores in `README.md`.
+   - Zero correctness regressions are permitted; any change that degrades performance or alters expected perft node counts without justification must be reverted or refined.
+

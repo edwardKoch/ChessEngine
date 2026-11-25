@@ -22,16 +22,15 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(SFML)
 
 # Collect all source files
-file(GLOB SOURCES
-    "*.cpp"
-)
+file(GLOB_RECURSE SOURCES "src/*.cpp")
+file(GLOB_RECURSE HEADERS "src/*.h")
 
-file(GLOB HEADERS
-    "*.h"
-)
+# Add include directories
+include_directories(src src/pieces src/core src/ui src/tests)
 
 # Add executable target
 add_executable(ChessEngine ${SOURCES} ${HEADERS})
+
 
 # Link SFML libraries
 target_link_libraries(ChessEngine PRIVATE sfml-graphics sfml-window sfml-system)

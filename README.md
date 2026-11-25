@@ -86,8 +86,8 @@ To track performance improvements across future optimizations (e.g., transpositi
 | **6** | Position 6 (Middlegame) | 46 (0.0s) | 2,079 (0.04s) | 89,890 (1.48s) | 3,894,594 (57.7s) | *Skipped (>10M)* |
 
 * **Total Nodes Searched (Depth 4 Gold Standard Suite)**: `11,024,485` nodes
-* **Total Benchmark Time**: `175.57` seconds
-* **Average Speed**: `62,791` nodes per second (NPS) *(+6.47% improvement over baseline 58,974 NPS)*
+* **Total Benchmark Time**: `154.03` seconds
+* **Average Speed**: `71,575` nodes per second (NPS) *(+14.00% improvement over previous 62,791 NPS / +21.36% over initial 58,974 NPS baseline)*
 
 
 ---

@@ -70,5 +70,12 @@ Welcome to the **ChessEngine** repository! This document serves as the primary g
 4. **Code Completeness**:
    - Provide complete, functional C++ code without omissions, placeholders, or pseudo-code unless explicitly requested.
 
-5. **Keep `agents.md` Up to Date**:
+5. **Token Optimization & Context Management**:
+   - **Avoid Full File Inspection**: Never read entire large source files (`Board.cpp`, `ChessAI.cpp`, `ChessGraphics.cpp`, etc.) unless absolutely necessary.
+   - **Use Targeted Line Ranges**: When reading files with `read_files`, specify precise `start_line` and `end_line` bounds around the target code region.
+   - **Leverage Code Searches**: Use `search_codebase` to find specific function definitions, symbols, or patterns rather than opening multiple files.
+   - **Keep Terminal Outputs Concise**: Avoid piping verbose build logs, cache directories, or full perft divide traces into the context window.
+   - **Targeted Debugging**: Inspect and edit only the specific files and functions directly related to the task at hand.
+
+6. **Keep `agents.md` Up to Date**:
    - Whenever an inconsistency, unexpected build hurdle, tool path issue, or outdated instruction is encountered in `agents.md`, proactively update `agents.md` to keep documentation accurate and helpful for future tasks.

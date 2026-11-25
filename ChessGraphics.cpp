@@ -518,6 +518,13 @@ void ChessGraphics::drawMainMenu()
     cvc.setPosition(xPos, yPos);
     window->draw(cvc);
 
+    sf::String testStr = "Run Perft Tests (Console)";
+    sf::Text test(testStr, font, wordFontSize);
+    xPos = (windowSize / 2) - ((testStr.getSize() / 2.0) * test.getCharacterSize()) / 2;
+    yPos += squareSize;
+    test.setPosition(xPos, yPos);
+    window->draw(test);
+
     window->display();
 }
 

@@ -1,3 +1,7 @@
+#include "ChessTypes.h"
+
+#include "PerfTest.h"
+
 //-------------------------------------------------------
 //
 // File: Game.h
@@ -183,13 +187,19 @@ bool Game::getSettings()
                     }
                     break;
 
-                    // Human vs Human drawn in the 3rd File
+                    // Computer vs Computer
                 case 5:
                     mode = CVC;
                     if (getCvcSettings())
                     {
                         return true;
                     }
+                    break;
+
+                    // Run Perft Tests
+                case 6:
+                    std::cout << "Running performance tests (Perft) from GUI menu...\n";
+                    PerfTest::runAllPerft();
                     break;
 
                 default:

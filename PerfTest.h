@@ -21,10 +21,10 @@ class PerfTest
 {
 public:
 
-    // @purpose: Runs the PerfT function on all test fen to depth 3 - https://www.chessprogramming.org/Perft
-    // @parameters: None
+    // @purpose: Runs the PerfT function on all test fen up to a given depth (default 5)
+    // @parameters: maxDepth (optional, defaults to 5)
     // @return: None
-    static void runAllPerft();
+    static void runAllPerft(int maxDepth = 5);
 
     // @purpose: Runs the PerfT function on a given fen
     // @parameters: fen string, depth to run

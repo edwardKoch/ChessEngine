@@ -17,31 +17,21 @@ Welcome to the **ChessEngine** repository! This document serves as the primary g
 
 ## 2. Tech Stack & Build Environment
 
-- **Language**: C++
-- **Build System**: Microsoft Visual Studio Solution (`.sln`) and Project (`.vcxproj`) using MSBuild (`v143` toolset).
-- **Platform**: Windows (`win32` / `x64`).
+- **Language**: C++17
+- **Build System**: **CMake** (Cross-platform build system for Windows, Linux, macOS)
+- **Dependencies**: **SFML** (Graphics, Window, System) managed via CMake / vcpkg or system packages.
+- **Platform**: Cross-platform (`win32`, `x64`, Linux, macOS).
 - **Testing**: Built-in Performance/Perft testing suite (`PerfTest.cpp`).
 
 ### Build & Run Commands
-Since this is a Visual Studio C++ project on Windows, **never chain build and run in an unconditioned command sequence** (to prevent running stale executables if MSBuild fails with an LNK1104 file-locking error). 
 
-Instead, follow this strict safe build-and-run sequence:
+```powershell
+# Windows PowerShell
+.\build.ps1
 
-1. **Terminate any lingering instances**:
-   ```powershell
-   Get-Process -Name "*ChessEngine*" -ErrorAction SilentlyContinue | Stop-Process -Force
-   ```
-
-2. **Build Solution (and assert exit code / success)**:
-   ```powershell
-   & "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe" ChessEngine.sln /p:Configuration=Release /p:Platform=x64
-   ```
-   *(Verify that the build output explicitly states `0 Error(s)` before proceeding).*
-
-3. **Run Executable only if build succeeded**:
-   ```powershell
-   .\x64\Release\ChessEngine.exe
-   ```
+# Linux / macOS Bash
+./build.sh
+```
 
 ---
 

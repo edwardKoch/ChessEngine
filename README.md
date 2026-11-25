@@ -25,22 +25,29 @@ Currently, this repository serves as a playground and learning environment for e
 
 ## Build & Run Instructions
 
-Since this is a Visual Studio C++ project on Windows (`win32` / `x64`), follow this safe build-and-run sequence:
+**ChessEngine** uses **CMake** as its primary cross-platform build system.
 
-1. **Terminate any lingering instances**:
+### Build & Run Using CMake (Recommended)
+
+1. **Prerequisites**:
+   - CMake (v3.20+)
+   - C++17 Compiler (MSVC, GCC, or Clang)
+   - SFML library (installed via vcpkg or system package manager)
+
+2. **Build using PowerShell (Windows)**:
    ```powershell
-   Get-Process -Name "*ChessEngine*" -ErrorAction SilentlyContinue | Stop-Process -Force
+   .\build.ps1
    ```
 
-2. **Build Solution (Assert 0 Error(s))**:
-   ```powershell
-   & "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe" ChessEngine.sln /p:Configuration=Release /p:Platform=x64
+3. **Build using Bash (Linux / macOS)**:
+   ```bash
+   ./build.sh
    ```
 
-3. **Run Executable**:
-   ```powershell
-   .\x64\Release\ChessEngine.exe
-   ```
+4. **Run Executable**:
+   - Windows: `.\build\Release\ChessEngine.exe`
+   - Linux/macOS: `./build/ChessEngine`
+
 
 ---
 

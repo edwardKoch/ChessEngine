@@ -19,10 +19,10 @@
 
 Board* PerfTest::board = 0;
 
-// @purpose: Runs the PerfT function on all test fen up to a given depth - https://www.chessprogramming.org/Perft
-// @parameters: maxDepth
+// @purpose: Runs the PerfT function on all test fen to depth 3 - https://www.chessprogramming.org/Perft
+// @parameters: None
 // @return: None
-void PerfTest::runAllPerft(int maxDepth)
+void PerfTest::runAllPerft()
 {
     long long totalNodes = 0;
     long long totalMilliseconds = 0;
@@ -38,9 +38,9 @@ void PerfTest::runAllPerft(int maxDepth)
         "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10" // Position 6
     };
 
-    // Expected Results from - https://www.chessprogramming.org/Perft
-    const int MAX_SUPPORTED_DEPTH = 5;
-    const int results[NUM_POS][MAX_SUPPORTED_DEPTH] =
+    // Expected Results from  - https://www.chessprogramming.org/Perft
+    const int DEPTH = 5;
+    const int results[NUM_POS][DEPTH] =
     {
         {20, 400,  8902,  197281,  4865609},  // Position 1 depths 1, 2, 3, 4, 5
         {48, 2039, 97862, 4085603, 193690690},// Position 2 depths 1, 2, 3, 4, 5
@@ -50,19 +50,9 @@ void PerfTest::runAllPerft(int maxDepth)
         {46, 2079, 89890, 3894594, 164075551} // Position 6 depths 1, 2, 3, 4, 5
     };
 
-    int effectiveMaxDepth = maxDepth;
-    if (effectiveMaxDepth < 1)
-    {
-        effectiveMaxDepth = 1;
-    }
-    if (effectiveMaxDepth > MAX_SUPPORTED_DEPTH)
-    {
-        effectiveMaxDepth = MAX_SUPPORTED_DEPTH;
-    }
-
     for (int position = 0; position < NUM_POS; ++position)
     {
-        for (int depth = 0; depth < effectiveMaxDepth; ++depth)
+        for (int depth = 0; depth < DEPTH; ++depth)
         {
             if (results[position][depth] > 10000000)
             {
@@ -102,11 +92,7 @@ void PerfTest::runAllPerft(int maxDepth)
     }
     Logger::enable();
     double totalSec = totalMilliseconds / 1000.0;
-    long long nps = 0;
-    if (totalSec > 0.0)
-    {
-        nps = static_cast<long long>(totalNodes / totalSec);
-    }
+    long long nps = (totalSec > 0.0) ? static_cast<long long>(totalNodes / totalSec) : 0;
     Logger::log("========================================\n");
     Logger::log("Benchmark Summary:\n");
     Logger::log("Total Nodes Searched: %lld\n", totalNodes);

@@ -53,29 +53,18 @@ Welcome to the **ChessEngine** repository! This document serves as the primary g
 
 ---
 
-## 4. Guidelines for AI Agents
+## 5. Regression Testing & Verification Criteria
 
-1. **Adhere to C++ Conventions**:
-   - Maintain the existing naming conventions (CamelCase for classes/methods, camelCase or snake_case for local variables/members).
-   - Use header guards or `#pragma once` consistently (matching existing files).
-   - Avoid memory leaks; manage resources cleanly using RAII.
+To ensure zero regressions across code changes, any future modifications to board state, move generation, piece movement, or build configuration must satisfy the following strict regression testing criteria before being considered complete:
 
-2. **Preserve Move Generation Correctness**:
-   - Chess move generators require absolute correctness. Any modification to `Board`, `Move`, or piece logic must be verified using **Perft tests** (`PerfTest::runAllPerft()`) to ensure zero regressions in node counts.
+1. **Perft Move Generation Correctness (`PerfTest::runAllPerft()`)**:
+   - Every standard position and depth defined in `PerfTest::runAllPerft()` must execute and output **`PASSED`** with exact matching node counts against standard chess programming perft results.
+   - Zero node count discrepancies or test failures are allowed.
 
-3. **Compilation & Verification**:
-   - Always verify your changes compile cleanly without warnings or errors using MSBuild.
-   - Run tests or executable code whenever possible to validate behavior.
+2. **Graphical User Interface (GUI) Verification**:
+   - The SFML graphical interface (`ChessGraphics` / `Game`) must compile cleanly and run successfully.
+   - A human developer (or agent verification check) must ensure the graphical window launches, renders the main menu correctly (`Chess!`, `Human vs Human`, `Human vs Computer`, `Computer vs Computer`), and allows interactive gameplay without rendering or event handling crashes.
 
-4. **Code Completeness**:
-   - Provide complete, functional C++ code without omissions, placeholders, or pseudo-code unless explicitly requested.
+3. **Portable Build Verification**:
+   - Changes must compile cleanly using CMake across the portable build scripts (`build.ps1` or `build.sh`) without relying on hardcoded machine-specific toolpaths.
 
-5. **Token Optimization & Context Management**:
-   - **Avoid Full File Inspection**: Never read entire large source files (`Board.cpp`, `ChessAI.cpp`, `ChessGraphics.cpp`, etc.) unless absolutely necessary.
-   - **Use Targeted Line Ranges**: When reading files with `read_files`, specify precise `start_line` and `end_line` bounds around the target code region.
-   - **Leverage Code Searches**: Use `search_codebase` to find specific function definitions, symbols, or patterns rather than opening multiple files.
-   - **Keep Terminal Outputs Concise**: Avoid piping verbose build logs, cache directories, or full perft divide traces into the context window.
-   - **Targeted Debugging**: Inspect and edit only the specific files and functions directly related to the task at hand.
-
-6. **Keep `agents.md` Up to Date**:
-   - Whenever an inconsistency, unexpected build hurdle, tool path issue, or outdated instruction is encountered in `agents.md`, proactively update `agents.md` to keep documentation accurate and helpful for future tasks.

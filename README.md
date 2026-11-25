@@ -109,7 +109,6 @@ As part of our agentic workflow roadmap, we methodically inspect the codebase an
 
 3. **Performance & Architecture Refactoring**:
    * **Bitboard Board Representation**: Explore upgrading or augmenting array-based board representation with 64-bit bitboards for blazing-fast parallel sliding piece attacks and move generation.
-   * **Zero-Allocation Move Generation**: Optimize `board->getAllMoves()` and move generation to avoid dynamic vector heap allocations on inner perft/search loops.
    * **Multi-threaded Search (SMP)**: Implement Lazy SMP (Symmetric Multi-Processing) or parallel alpha-beta search utilizing C++ threads.
 
 4. **Testing, Benchmarking & Tooling**:

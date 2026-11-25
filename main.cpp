@@ -20,15 +20,15 @@
 int main()
 {
     // Run performance Tests - https://www.chessprogramming.org/Perft_Results
-    //PerfTest::runAllPerft();
-    //return 0;
+    PerfTest::runAllPerft();
+    return 0;
 
     //const char* fen = "8/2p5/3p3r/KP6/5p1k/8/4P1P1/R7 b - - 3 2";
     //PerfTest::runPerft(fen, 2);
 
     // Play Chess
-    Game game;
+    //Game game;
     //game.setFen(fen);
-    game.play();
-    return 0;
+    //game.play();
+    //return 0;
 }

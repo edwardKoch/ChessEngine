@@ -12,6 +12,8 @@
 #ifndef PERF_TEST_H
 #define PERF_TEST_H
 
+#include <string>
+
 // Forward Declaration
 class Board;
 

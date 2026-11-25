@@ -10,7 +10,7 @@
 // E. Koch    04/16/23    Initial Creation of PerfTest class
 //-------------------------------------------------------
 #include <cctype>
-#include <time.h>
+#include <chrono>
 
 #include "Board.h"
 #include "Logger.h"
@@ -24,8 +24,8 @@ Board* PerfTest::board = 0;
 // @return: None
 void PerfTest::runAllPerft()
 {
-    int totalNodes = 0;
-    int totalTime = 0;
+    long long totalNodes = 0;
+    long long totalMilliseconds = 0;
 
     const int NUM_POS = 6;
     const char* fens[NUM_POS] =
@@ -57,39 +57,48 @@ void PerfTest::runAllPerft()
             if (results[position][depth] > 10000000)
             {
                 Logger::enable();
-                Logger::log("Position %i at depth %i is too long\n", position + 1, depth + 1);
+                Logger::log("Position %i at depth %i is too long (>10M nodes)\n", position + 1, depth + 1);
                 Logger::restore();
                 continue;
             }
             Logger::disable();
-            // Time the execution
-            time_t start;
-            time_t stop;
-            time(&start);
-            int numNodes = runPerft(fens[position], depth+1);
-            time(&stop);
-            int execution = difftime(stop, start);
-            int mins = execution / 60;
-            int secs = execution % 60;
+
+            // Time the execution with high_resolution_clock
+            auto start = std::chrono::high_resolution_clock::now();
+            int numNodes = runPerft(fens[position], depth + 1);
+            auto stop = std::chrono::high_resolution_clock::now();
+
+            auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(stop - start).count();
+            long long ms = duration;
+            long long secs = ms / 1000;
+            long long remMs = ms % 1000;
+
             Logger::enable();
             if (numNodes == results[position][depth])
             {
-                Logger::log("Position %i at depth %i PASSED! %i Nodes in %i min %i sec\n", position + 1, depth + 1, numNodes, mins, secs);
+                Logger::log("Position %i at depth %i PASSED! %i Nodes in %lld.%03lld sec\n", position + 1, depth + 1, numNodes, secs, remMs);
             }
             else
             {
-                Logger::log("Position %i at depth %i FAILED - %i/%i in %i min %i sec\n", position+1, depth+1, numNodes, results[position][depth], mins, secs);
+                Logger::log("Position %i at depth %i FAILED - %i/%i expected in %lld.%03lld sec\n", position + 1, depth + 1, numNodes, results[position][depth], secs, remMs);
                 // Run test again with output
                 runPerft(fens[position], depth + 1);
                 Logger::log("\n\n");
             }
 
             totalNodes += numNodes;
-            totalTime += execution;
+            totalMilliseconds += ms;
         }
     }
     Logger::enable();
-    Logger::log("Average Nodes/Second = %d\n", totalNodes / totalTime);
+    double totalSec = totalMilliseconds / 1000.0;
+    long long nps = (totalSec > 0.0) ? static_cast<long long>(totalNodes / totalSec) : 0;
+    Logger::log("========================================\n");
+    Logger::log("Benchmark Summary:\n");
+    Logger::log("Total Nodes Searched: %lld\n", totalNodes);
+    Logger::log("Total Time: %.3f seconds\n", totalSec);
+    Logger::log("Average Nodes/Second (NPS) = %lld\n", nps);
+    Logger::log("========================================\n");
     Logger::restore();
 }
 
@@ -105,18 +114,16 @@ int PerfTest::runPerft(const char* fen, int depth)
 
     int depthNodes = 0;
 
-    // Time the execution
-    time_t start;
-    time_t stop;
-    time(&start);
+    // Time the execution with high_resolution_clock
+    auto start = std::chrono::high_resolution_clock::now();
 
-    // Get all of Whites moves
+    // Get all moves for starting color
     mvVector allMoves = *board->getAllMoves(startingColor);
 
-    // Loop through all possible moves for White
+    // Loop through all possible moves
     for (mvVector::iterator it = allMoves.begin(); it != allMoves.end(); ++it)
     {
-        // Make a candiate move
+        // Make a candidate move
         board->makeMove(*it);
 
         // Count the number of sub-nodes
@@ -125,30 +132,24 @@ int PerfTest::runPerft(const char* fen, int depth)
         // Undo the move
         board->undoMove();
 
-        // Print the initial move
-        //Logger::enable();
-        //if (it->pieceMoved->getType() != PAWN)
-        //{
-        //    Logger::log("%c", toupper(it->pieceMoved->getCharId()));
-        //}
+        // Print move in UCI format (e.g., e2e4)
         Logger::log("%c%c", tolower(Chess::File[it->start % Chess::NumFiles]),
             Chess::Rank[it->start / Chess::NumRanks]);
         Logger::log("%c%c", tolower(Chess::File[it->end % Chess::NumFiles]),
             Chess::Rank[it->end / Chess::NumRanks]);
 
-        // Print the number of nodes that came from that first move
+        // Print the number of nodes that came from that move (Perft Divide)
         Logger::log(": %i\n", moveNodes);
 
         depthNodes += moveNodes;
     }
 
-    time(&stop);
-    int execution = difftime(stop, start);
-    int mins = execution / 60;
-    int secs = execution % 60;
+    auto stop = std::chrono::high_resolution_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(stop - start).count();
+    long long secs = duration / 1000;
+    long long remMs = duration % 1000;
 
-    //Logger::enable();
-    Logger::log("%i Nodes at Depth %i in% i min% i sec\n", depthNodes, depth, mins, secs);
+    Logger::log("%i Nodes at Depth %i in %lld.%03lld sec\n", depthNodes, depth, secs, remMs);
 
     return depthNodes;
 }

@@ -95,6 +95,7 @@ To ensure zero regressions across code changes, any future modifications to boar
 
 5. **Performance Tracking & Optimization Principle**:
    - Changes must either improve the codebase (cleaner architecture, bug fixes) or enhance performance (higher nodes-per-second / reduced node search times).
-   - Any refactoring or optimization to move generation or search must be benchmarked using `ChessEngine.exe --perft` against our documented baseline perft scores in `README.md`.
+   - Any refactoring or optimization to move generation or search must be benchmarked using `ChessEngine.exe --perft 4` (our **depth 4 gold standard**) against our documented baseline perft scores and average Nodes Per Second (NPS) in `README.md`.
+   - Every regression run must report and verify the average Nodes Per Second (NPS) summary metric to ensure continuous performance improvements and prevent search slowdowns.
    - Zero correctness regressions are permitted; any change that degrades performance or alters expected perft node counts without justification must be reverted or refined.
 

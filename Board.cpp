@@ -412,7 +412,9 @@ void Board::calculateAllMoves(Colors pieceColor)
     }
 
     moves->clear();
+    moves->reserve(32); // Pre-allocate typical max moves per position to avoid frequent reallocations
     protects->clear();
+    protects->reserve(32);
 
     for (int square = A8; square <= H1; square++)
     {

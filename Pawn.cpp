@@ -33,7 +33,9 @@ void Pawn::calculateMoves(Board* board, Colors turn)
 {
     // Clear all possible moves
     moves.clear();
+    moves.reserve(4);
     protecting.clear();
+    protecting.reserve(4);
 
     // Get Character Representation of the board
     const char* charBoard = board->getCharBoard();

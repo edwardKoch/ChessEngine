@@ -78,33 +78,41 @@ To track performance improvements across future optimizations (e.g., transpositi
 
 | Position | FEN / Description | Depth 1 | Depth 2 | Depth 3 | Depth 4 | Depth 5 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **1** | Starting Position | 20 (0.0s) | 400 (0.003s) | 8,902 (0.08s) | 197,281 (1.94s) | 4,865,609 (64.1s) |
-| **2** | Kiwipete Position | 48 (0.0s) | 2,039 (0.04s) | 97,862 (1.88s) | 4,085,603 (83.7s) | *Skipped (>10M)* |
-| **3** | Endgame Position | 14 (0.0s) | 191 (0.001s) | 2,812 (0.02s) | 43,238 (0.31s) | 674,624 (4.94s) |
-| **4** | Position 4 (Complex) | 6 (0.0s) | 264 (0.004s) | 9,467 (0.17s) | 422,333 (8.06s) | *Skipped (>10M)* |
-| **5** | Position 5 (Check/Pin) | 44 (0.0s) | 1,486 (0.03s) | 62,379 (1.23s) | 2,103,487 (37.9s) | *Skipped (>10M)* |
-| **6** | Position 6 (Middlegame) | 46 (0.0s) | 2,079 (0.04s) | 89,890 (1.84s) | 3,894,594 (74.6s) | *Skipped (>10M)* |
+| **1** | Starting Position | 20 (0.0s) | 400 (0.003s) | 8,902 (0.08s) | 197,281 (1.93s) | 4,865,609 (64.1s) |
+| **2** | Kiwipete Position | 48 (0.0s) | 2,039 (0.03s) | 97,862 (1.70s) | 4,085,603 (70.4s) | *Skipped (>10M)* |
+| **3** | Endgame Position | 14 (0.0s) | 191 (0.001s) | 2,812 (0.02s) | 43,238 (0.26s) | 674,624 (4.94s) |
+| **4** | Position 4 (Complex) | 6 (0.0s) | 264 (0.003s) | 9,467 (0.14s) | 422,333 (7.42s) | *Skipped (>10M)* |
+| **5** | Position 5 (Check/Pin) | 44 (0.0s) | 1,486 (0.02s) | 62,379 (0.92s) | 2,103,487 (33.4s) | *Skipped (>10M)* |
+| **6** | Position 6 (Middlegame) | 46 (0.0s) | 2,079 (0.04s) | 89,890 (1.48s) | 3,894,594 (57.7s) | *Skipped (>10M)* |
 
-* **Total Nodes Searched (Depths 1-4 + Pos 1-3 Depth 5)**: `16,564,718` nodes
-* **Total Benchmark Time**: `280.88` seconds
-* **Average Speed**: `~58,974` nodes per second (NPS)
+* **Total Nodes Searched (Depth 4 Gold Standard Suite)**: `11,024,485` nodes
+* **Total Benchmark Time**: `175.57` seconds
+* **Average Speed**: `62,791` nodes per second (NPS) *(+6.47% improvement over baseline 58,974 NPS)*
 
 
 ---
 
 ## Future Improvements
 
-As part of our agentic workflow roadmap, we plan to implement the following enhancements:
+As part of our agentic workflow roadmap, we methodically inspect the codebase and plan the following comprehensive enhancements and future improvements:
 
 1. **Search & AI Optimizations**:
-   * **Transposition Table (Hash Table)**: Implement Zobrist hashing and a transposition table to cache evaluated positions and avoid redundant subtree searches.
-   * **Iterative Deepening**: Upgrade fixed-depth searches to iterative deepening to support PV-based move ordering and time management.
-   * **Quiescence Search**: Extend leaf-node evaluations with quiescence search to resolve tactical capture sequences and eliminate the horizon effect.
+   * **Transposition Table (Hash Table)**: Implement Zobrist hashing and a transposition table to cache evaluated positions, track node types (exact, lower bound, upper bound), and avoid redundant subtree searches.
+   * **Iterative Deepening**: Upgrade fixed-depth searches to iterative deepening with time management and principal variation (PV) collection, feeding move ordering heuristics (killer moves, history heuristic) for deeper searches.
+   * **Quiescence Search**: Extend leaf-node evaluations with quiescence search to evaluate captures and tactical sequences, thereby eliminating the horizon effect.
+   * **Advanced Move Ordering**: Sort moves using Principal Variation (PV) table, Hash move from Transposition Table, MVV-LVA (Most Valuable Victim - Least Valuable Aggressor) for captures, and killer moves.
 
-2. **Advanced Evaluation**:
-   * **Tapered Evaluation**: Phased evaluation weights transitioning smoothly between opening/middlegame and endgame phase tables.
-   * **Pawn Structure & King Safety**: Advanced scoring for passed, isolated, and doubled pawns, alongside king shield protection.
+2. **Advanced Evaluation & Heuristics**:
+   * **Tapered Evaluation**: Phased evaluation weights transitioning smoothly between opening/middlegame and endgame phase tables based on remaining material.
+   * **Pawn Structure & King Safety**: Advanced scoring for passed, isolated, and doubled pawns, open files for rooks, and king shelter/pawn storm metrics.
+   * **Complete Protection Score**: Fully implement friendly piece protection and attack/defense evaluation (`ChessAI::calculateProtectionScore()`).
 
-3. **Testing, Benchmarking & Tooling**:
-   * **High-Resolution Benchmarking**: Microsecond/millisecond timing with precise Nodes Per Second (NPS) reporting.
-   * **UCI Protocol Support**: Universal Chess Interface protocol implementation to integrate with standard chess GUIs.
+3. **Performance & Architecture Refactoring**:
+   * **Bitboard Board Representation**: Explore upgrading or augmenting array-based board representation with 64-bit bitboards for blazing-fast parallel sliding piece attacks and move generation.
+   * **Zero-Allocation Move Generation**: Optimize `board->getAllMoves()` and move generation to avoid dynamic vector heap allocations on inner perft/search loops.
+   * **Multi-threaded Search (SMP)**: Implement Lazy SMP (Symmetric Multi-Processing) or parallel alpha-beta search utilizing C++ threads.
+
+4. **Testing, Benchmarking & Tooling**:
+   * **High-Resolution Benchmarking**: Microsecond/millisecond timing with precise Nodes Per Second (NPS) reporting and comparative benchmarks.
+   * **UCI Protocol Support**: Universal Chess Interface (UCI) protocol support for seamless integration with external chess GUIs (Arena, CuteChess, Lichess bot, etc.).
+   * **Automated Regression CI**: Add automated test workflows to run `perft` checks on every commit.

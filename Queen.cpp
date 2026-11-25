@@ -33,7 +33,9 @@ void Queen::calculateMoves(Board* board, Colors turn)
 {
     // Clear the current move vector
     moves.clear();
+    moves.reserve(16);
     protecting.clear();
+    protecting.reserve(8);
 
     // Calculate moves in all possible directions
     calculateSlidingMoves(board, UP);

@@ -33,7 +33,9 @@ void King::calculateMoves(Board* board, Colors turn)
 {
     // Clear all possible moves
     moves.clear();
+    moves.reserve(8);
     protecting.clear();
+    protecting.reserve(8);
 
     // Get Character Representation of the board
     const char* charBoard = board->getCharBoard();

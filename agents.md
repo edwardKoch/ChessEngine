@@ -33,6 +33,28 @@ Welcome to the **ChessEngine** repository! This document serves as the primary g
 ./build.sh
 ```
 
+### Usage Options
+
+- **GUI Mode**:
+  ```powershell
+  # Launch graphical user interface
+  .\build\Release\ChessEngine.exe
+  ```
+- **CLI Perft Benchmarking**:
+  ```powershell
+  # Run all standard perft performance tests and exit
+  .\build\Release\ChessEngine.exe --perft
+
+  # Run all standard perft performance tests up to a custom depth (e.g. depth 2)
+  .\build\Release\ChessEngine.exe --perft 2
+
+  # Run perft on a custom FEN string to a specific depth
+  .\build\Release\ChessEngine.exe --fen "8/2p5/3p3r/KP6/5p1k/8/4P1P1/R7 b - - 3 2" 3
+  ```
+- **GUI Perft Button**:
+  - Alternatively, launch the GUI (`.\build\Release\ChessEngine.exe`), click the **"Run Perft Tests (Console)"** button on the main menu, and view benchmark output in the console.
+
+
 ---
 
 ## 3. Codebase Architecture & Key Files
@@ -67,4 +89,7 @@ To ensure zero regressions across code changes, any future modifications to boar
 
 3. **Portable Build Verification**:
    - Changes must compile cleanly using CMake across the portable build scripts (`build.ps1` or `build.sh`) without relying on hardcoded machine-specific toolpaths.
+
+4. **Documentation Maintenance**:
+   - Whenever new features, CLI arguments, build options, or workflow changes are implemented, corresponding updates must always be made to `README.md` and `agents.md` as a standard part of task completion.
 

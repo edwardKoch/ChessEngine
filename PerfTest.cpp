@@ -19,10 +19,10 @@
 
 Board* PerfTest::board = 0;
 
-// @purpose: Runs the PerfT function on all test fen to depth 3 - https://www.chessprogramming.org/Perft
-// @parameters: None
+// @purpose: Runs the PerfT function on all test fen to a given depth - https://www.chessprogramming.org/Perft
+// @parameters: Optional max depth (default 5)
 // @return: None
-void PerfTest::runAllPerft()
+void PerfTest::runAllPerft(int maxDepth)
 {
     long long totalNodes = 0;
     long long totalMilliseconds = 0;
@@ -50,9 +50,19 @@ void PerfTest::runAllPerft()
         {46, 2079, 89890, 3894594, 164075551} // Position 6 depths 1, 2, 3, 4, 5
     };
 
+    int effectiveMaxDepth = maxDepth;
+    if (effectiveMaxDepth < 1)
+    {
+        effectiveMaxDepth = 1;
+    }
+    if (effectiveMaxDepth > DEPTH)
+    {
+        effectiveMaxDepth = DEPTH;
+    }
+
     for (int position = 0; position < NUM_POS; ++position)
     {
-        for (int depth = 0; depth < DEPTH; ++depth)
+        for (int depth = 0; depth < effectiveMaxDepth; ++depth)
         {
             if (results[position][depth] > 10000000)
             {
@@ -92,7 +102,11 @@ void PerfTest::runAllPerft()
     }
     Logger::enable();
     double totalSec = totalMilliseconds / 1000.0;
-    long long nps = (totalSec > 0.0) ? static_cast<long long>(totalNodes / totalSec) : 0;
+    long long nps = 0;
+    if (totalSec > 0.0)
+    {
+        nps = static_cast<long long>(totalNodes / totalSec);
+    }
     Logger::log("========================================\n");
     Logger::log("Benchmark Summary:\n");
     Logger::log("Total Nodes Searched: %lld\n", totalNodes);

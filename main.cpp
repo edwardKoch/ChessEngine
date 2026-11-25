@@ -2,7 +2,7 @@
 //
 // File: main.cpp
 // Author: Edward Koch
-// Description: Main file to start a chess game
+// Description: Main file to start a chess game or run perft tests
 //
 // Revision History:
 // Author       Date        Description
@@ -11,24 +11,70 @@
 // 
 //----------------------------------------------
 #include <iostream>
+#include <string>
 
 #include "Board.h"
 #include "Game.h"
 #include "Logger.h"
 #include "PerfTest.h"
 
-int main()
+void printUsage(const char* progName)
 {
-    // Run performance Tests - https://www.chessprogramming.org/Perft_Results
-    //PerfTest::runAllPerft();
-    //return 0;
+    std::cout << "ChessEngine Usage:\n"
+              << "  " << progName << "               Launch the graphical user interface (GUI)\n"
+              << "  " << progName << " --perft [depth] Run all performance tests (Perft) up to optional depth (1-5) and exit\n"
+              << "  " << progName << " --fen <FEN> <depth> Run perft on a custom FEN string\n"
+              << "  " << progName << " --help       Display this help message\n";
+}
 
-    //const char* fen = "8/2p5/3p3r/KP6/5p1k/8/4P1P1/R7 b - - 3 2";
-    //PerfTest::runPerft(fen, 2);
+int main(int argc, char* argv[])
+{
+    if (argc > 1)
+    {
+        std::string arg1 = argv[1];
+        if (arg1 == "--perft" || arg1 == "-p")
+        {
+            int depth = 5;
+            if (argc >= 3)
+            {
+                depth = std::stoi(argv[2]);
+            }
+            std::cout << "Running all performance tests (Perft) to depth " << depth << "...\n";
+            PerfTest::runAllPerft(depth);
+            return 0;
+        }
+        else if (arg1 == "--fen" || arg1 == "-f")
+        {
+            if (argc >= 4)
+            {
+                const char* fen = argv[2];
+                int depth = std::stoi(argv[3]);
+                std::cout << "Running perft on FEN: \"" << fen << "\" to depth " << depth << "...\n";
+                PerfTest::runPerft(fen, depth);
+                return 0;
+            }
+            else
+            {
+                std::cerr << "Error: --fen requires a FEN string and a depth integer.\n";
+                printUsage(argv[0]);
+                return 1;
+            }
+        }
+        else if (arg1 == "--help" || arg1 == "-h")
+        {
+            printUsage(argv[0]);
+            return 0;
+        }
+        else
+        {
+            std::cerr << "Unknown option: " << arg1 << "\n";
+            printUsage(argv[0]);
+            return 1;
+        }
+    }
 
-    // Play Chess
+    // Play Chess (GUI)
     Game game;
-    //game.setFen(fen);
     game.play();
     return 0;
 }

@@ -78,16 +78,16 @@ To track performance improvements across future optimizations (e.g., transpositi
 
 | Position | FEN / Description | Depth 1 | Depth 2 | Depth 3 | Depth 4 | Depth 5 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **1** | Starting Position | 20 (0.0s) | 400 (0.003s) | 8,902 (0.08s) | 197,281 (1.93s) | 4,865,609 (64.1s) |
-| **2** | Kiwipete Position | 48 (0.0s) | 2,039 (0.03s) | 97,862 (1.70s) | 4,085,603 (70.4s) | *Skipped (>10M)* |
-| **3** | Endgame Position | 14 (0.0s) | 191 (0.001s) | 2,812 (0.02s) | 43,238 (0.26s) | 674,624 (4.94s) |
-| **4** | Position 4 (Complex) | 6 (0.0s) | 264 (0.003s) | 9,467 (0.14s) | 422,333 (7.42s) | *Skipped (>10M)* |
-| **5** | Position 5 (Check/Pin) | 44 (0.0s) | 1,486 (0.02s) | 62,379 (0.92s) | 2,103,487 (33.4s) | *Skipped (>10M)* |
-| **6** | Position 6 (Middlegame) | 46 (0.0s) | 2,079 (0.04s) | 89,890 (1.48s) | 3,894,594 (57.7s) | *Skipped (>10M)* |
+| **1** | Starting Position | 20 (0.0s) | 400 (0.003s) | 8,902 (0.079s) | 197,281 (1.806s) | 4,865,609 (64.1s) |
+| **2** | Kiwipete Position | 48 (0.0s) | 2,039 (0.029s) | 97,862 (1.395s) | 4,085,603 (58.948s) | *Skipped (>10M)* |
+| **3** | Endgame Position | 14 (0.0s) | 191 (0.001s) | 2,812 (0.015s) | 43,238 (0.253s) | 674,624 (4.94s) |
+| **4** | Position 4 (Complex) | 6 (0.0s) | 264 (0.003s) | 9,467 (0.134s) | 422,333 (6.063s) | *Skipped (>10M)* |
+| **5** | Position 5 (Check/Pin) | 44 (0.0s) | 1,486 (0.019s) | 62,379 (0.810s) | 2,103,487 (27.650s) | *Skipped (>10M)* |
+| **6** | Position 6 (Middlegame) | 46 (0.0s) | 2,079 (0.030s) | 89,890 (1.262s) | 3,894,594 (54.883s) | *Skipped (>10M)* |
 
 * **Total Nodes Searched (Depth 4 Gold Standard Suite)**: `11,024,485` nodes
-* **Total Benchmark Time**: `155.012` seconds
-* **Average Speed**: `71,120` nodes per second (NPS) *(Maintained parity with optimized baseline, ~71k NPS)*
+* **Total Benchmark Time**: `153.383` seconds
+* **Average Speed**: `71,875` nodes per second (NPS)
 
 
 ---

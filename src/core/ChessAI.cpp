@@ -24,8 +24,7 @@
 ChessAI::ChessAI(Colors colorIn, int depthIn)
     : DEPTH(depthIn),
       nodesSearched(0),
-      aiPlayer(colorIn),
-      board(0)
+      aiPlayer(colorIn)
 {
     srand(time(NULL));
 }
@@ -49,9 +48,6 @@ void ChessAI::setDepth(int strength)
 // @return: The best move to make
 Move ChessAI::getBestMove(Board* boardIn, Colors color)
 {
-    // Store the pointer to the board
-    board = boardIn;
-
     // Store the best possible move
     pvNode bestPath;
     pvNode tmpNode;
@@ -61,7 +57,7 @@ Move ChessAI::getBestMove(Board* boardIn, Colors color)
     int beta = INT_MAX;
 
     // Print out the evaluation of the current position
-    Logger::log("Current Eval: %i\n", evaluateBoard());
+    Logger::log("Current Eval: %i\n", evaluateBoard(boardIn));
 
     // Disable all print Statements while searching
     Logger::disable();
@@ -72,15 +68,15 @@ Move ChessAI::getBestMove(Board* boardIn, Colors color)
     time(&start);
 
     // Export root board FEN for thread isolation
-    mvVector allMoves = (color == WHITE) ? *board->getAllMoves(WHITE) : *board->getAllMoves(BLACK);
-    moveOrdering(&allMoves);
+    mvVector allMoves = (color == WHITE) ? *boardIn->getAllMoves(WHITE) : *boardIn->getAllMoves(BLACK);
+    moveOrdering(boardIn, &allMoves);
 
     // Parallel root evaluation
     std::vector<std::future<RootMoveTask>> futures;
     Colors nextColor = (color == WHITE) ? BLACK : WHITE;
 
     for (const auto& move : allMoves) {
-        futures.push_back(std::async(std::launch::async, &ChessAI::evaluateRootMove, this, board, move, DEPTH - 1, alpha, beta, nextColor));
+        futures.push_back(std::async(std::launch::async, &ChessAI::evaluateRootMove, this, boardIn, move, DEPTH - 1, alpha, beta, nextColor));
     }
 
     // Collect and aggregate results
@@ -109,7 +105,7 @@ Move ChessAI::getBestMove(Board* boardIn, Colors color)
 
     // Re-enable the Logger and print best move and PV information
     Logger::enable();
-    Logger::log("Searched %i Nodes in %i min %i sec\n", nodesSearched, mins, secs);
+    Logger::log("Searched %i Nodes in %i min %i sec\n", nodesSearched.load(), mins, secs);
     Logger::log("The best move I found was ");
     bestPath.variation.front().printMove(true);
     Logger::log("The principal variation I found was ");
@@ -139,9 +135,9 @@ Move ChessAI::getBestMove(Board* boardIn, Colors color)
 }
 
 // @purpose: Calculate the move score recursively using the MiniMax algorithm with AlphaBeta Pruning
-// @parameters: int depth to search, Color to represent Min(Black) and Max(White)
+// @parameters: Board* board, int depth to search, Color to represent Min(Black) and Max(White)
 // @return: score of board after N moves
-ChessAI::pvNode ChessAI::miniMax(Move moveBefore, int depth, int alpha, int beta, Colors color)
+ChessAI::pvNode ChessAI::miniMax(Board* board, Move moveBefore, int depth, int alpha, int beta, Colors color)
 {
     pvNode myNode;
 
@@ -151,7 +147,7 @@ ChessAI::pvNode ChessAI::miniMax(Move moveBefore, int depth, int alpha, int beta
     // If we have reached a terminal node, evaluate the board
     if (depth <= 0 || board->getGameStatus() != IN_PROGRESS)
     {
-        myNode.eval = evaluateBoard();
+        myNode.eval = evaluateBoard(board);
         myNode.variation.push_back(moveBefore);
         return myNode;
     }
@@ -165,7 +161,7 @@ ChessAI::pvNode ChessAI::miniMax(Move moveBefore, int depth, int alpha, int beta
         int currentEvaluation = INT_MIN;
         // Get all of Whites moves
         mvVector allMoves = *board->getAllMoves(WHITE);
-        moveOrdering(&allMoves);
+        moveOrdering(board, &allMoves);
 
         // Loop through all possible moves for White
         for (mvVector::iterator it = allMoves.begin(); it != allMoves.end(); ++it)
@@ -174,7 +170,7 @@ ChessAI::pvNode ChessAI::miniMax(Move moveBefore, int depth, int alpha, int beta
             board->makeMove(*it);
 
             // evaluate the results of that move
-            tmpNode = miniMax(board->getMoveHistory()->back(), depth - 1, alpha, beta, BLACK);
+            tmpNode = miniMax(board, board->getMoveHistory()->back(), depth - 1, alpha, beta, BLACK);
             currentEvaluation = tmpNode.eval;
 
             // Undo the move
@@ -209,7 +205,7 @@ ChessAI::pvNode ChessAI::miniMax(Move moveBefore, int depth, int alpha, int beta
         int currentEvaluation = INT_MAX;
         // Get all of Whites moves
         mvVector allMoves = *board->getAllMoves(BLACK);
-        moveOrdering(&allMoves);
+        moveOrdering(board, &allMoves);
 
         // Loop through all possible moves for Black
         for (mvVector::iterator it = allMoves.begin(); it != allMoves.end(); ++it)
@@ -218,7 +214,7 @@ ChessAI::pvNode ChessAI::miniMax(Move moveBefore, int depth, int alpha, int beta
             board->makeMove(*it);
 
             // evaluate the results of that move
-            tmpNode = miniMax(board->getMoveHistory()->back(), depth - 1, alpha, beta, WHITE);
+            tmpNode = miniMax(board, board->getMoveHistory()->back(), depth - 1, alpha, beta, WHITE);
             currentEvaluation = tmpNode.eval;
 
             // Undo the move
@@ -249,9 +245,9 @@ ChessAI::pvNode ChessAI::miniMax(Move moveBefore, int depth, int alpha, int beta
 }
 
 // @purpose: Calculate the move score recursively using the MiniMax algorithm with AlphaBeta Pruning
-// @parameters: int depth to search, Color to represent Min(Black) and Max(White)
-// @return: score of board after N moves
-int ChessAI::miniMax(int depth, int alpha, int beta, Colors color)
+// @parameters: Board* board, int depth to search, Color to represent Min(Black) and Max(White)
+// @return: Node of the best move and it's evaluation
+int ChessAI::miniMax(Board* board, int depth, int alpha, int beta, Colors color)
 {
     // Track how many nodes are being searched
     ++nodesSearched;
@@ -262,7 +258,7 @@ int ChessAI::miniMax(int depth, int alpha, int beta, Colors color)
     // If we have reached a terminal node, evaluate the board
     if (depth <= 0 || result != IN_PROGRESS)
     {
-        return evaluateBoard();
+        return evaluateBoard(board);
     }
 
     // Evaluate for the Maximizing Player (White)
@@ -272,17 +268,16 @@ int ChessAI::miniMax(int depth, int alpha, int beta, Colors color)
         int currentEvaluation = INT_MIN;
         // Get all of Whites moves
         mvVector allMoves = *board->getAllMoves(WHITE);
-        moveOrdering(&allMoves);
+        moveOrdering(board, &allMoves);
 
         // Loop through all possible moves for White
         for (mvVector::iterator it = allMoves.begin(); it != allMoves.end(); ++it)
         {
             // Make a candiate move
             board->makeMove(*it);
-            Move lastmove = board->getMoveHistory()->back();
-
+            
             // evaluate the results of that move
-            currentEvaluation = miniMax(depth - 1, alpha, beta, BLACK);
+            currentEvaluation = miniMax(board, depth - 1, alpha, beta, BLACK);
             // Undo the move
             board->undoMove();
 
@@ -306,19 +301,18 @@ int ChessAI::miniMax(int depth, int alpha, int beta, Colors color)
     {
         int minEvaluation = INT_MAX;
         int currentEvaluation = INT_MAX;
-        // Get all of Whites moves
+        // Get all of Blacks moves
         mvVector allMoves = *board->getAllMoves(BLACK);
-        moveOrdering(&allMoves);
+        moveOrdering(board, &allMoves);
 
-        // Loop through all possible moves for White
+        // Loop through all possible moves for Black
         for (mvVector::iterator it = allMoves.begin(); it != allMoves.end(); ++it)
         {
             // Make a candiate move
             board->makeMove(*it);
-            Move lastmove = board->getMoveHistory()->back();
-
+            
             // evaluate the results of that move
-            currentEvaluation = miniMax(depth - 1, alpha, beta, WHITE);
+            currentEvaluation = miniMax(board, depth - 1, alpha, beta, WHITE);
             // Undo the move
             board->undoMove();
 
@@ -340,9 +334,9 @@ int ChessAI::miniMax(int depth, int alpha, int beta, Colors color)
 }
 
 // @purpose: Orders the moves for a best-first search
-// @parameters: List of moves to order
+// @parameters: Board* board, List of moves to order
 // @return: None
-void ChessAI::moveOrdering(mvVector* moves)
+void ChessAI::moveOrdering(Board* board, mvVector* moves)
 {
     if (moves->empty()) return;
 
@@ -375,7 +369,7 @@ void ChessAI::moveOrdering(mvVector* moves)
 }
 
 // @purpose: Helper for worker threads to evaluate a root move
-// @parameters: Root FEN, Move to evaluate, Depth, Alpha, Beta, Next color
+// @parameters: Board* rootBoard, Move move, int depth, int alpha, int beta, Colors nextColor
 // @return: Resulting evaluation and variation
 ChessAI::RootMoveTask ChessAI::evaluateRootMove(Board* rootBoard, Move move, int depth, int alpha, int beta, Colors nextColor)
 {
@@ -386,14 +380,7 @@ ChessAI::RootMoveTask ChessAI::evaluateRootMove(Board* rootBoard, Move move, int
     localBoard->makeMove(move);
     
     // Evaluate the resulting position
-    // Use the overloaded miniMax that takes a Move and returns a pvNode
-    // Note: We need to set the local board to the AI
-    Board* originalBoard = this->board;
-    this->board = localBoard;
-    
-    pvNode result = miniMax(localBoard->getMoveHistory()->back(), depth, alpha, beta, nextColor);
-    
-    this->board = originalBoard;
+    pvNode result = miniMax(localBoard, localBoard->getMoveHistory()->back(), depth, alpha, beta, nextColor);
     
     RootMoveTask task;
     task.move = move;
@@ -406,25 +393,25 @@ ChessAI::RootMoveTask ChessAI::evaluateRootMove(Board* rootBoard, Move move, int
 
 
 // @purpose: Calculate the score for a given board
-// @parameters: None
+// @parameters: Board* board
 // @return: score for the position
-int ChessAI::evaluateBoard()
+int ChessAI::evaluateBoard(Board* board)
 {
     int score = 0;
 
     // realtive scores - return Negative for black, positive for white
-    score = calculateMaterialScore();
-    score += calculateProtectionScore();
-    score += calculateCheckScore();
-    score += calculateEndgameScore();
+    score = calculateMaterialScore(board);
+    score += calculateProtectionScore(board);
+    score += calculateCheckScore(board);
+    score += calculateEndgameScore(board);
 
     return score;
 }
 
 // @purpose: Calculate the Material Score for a position
-// @parameters: None
+// @parameters: Board* board
 // @return: material score for the position
-int ChessAI::calculateMaterialScore()
+int ChessAI::calculateMaterialScore(Board* board)
 {
     int score = 0;
     Piece* piece = 0;
@@ -437,7 +424,7 @@ int ChessAI::calculateMaterialScore()
 
         // Calcaulte the Score of the piece by the piece score, +/- the PSQT modifier
         // times the modifier per color (1 for White, -1 for Black)
-        score += ((PieceScores[piece->getType()] + getPsqtModifier(piece))
+        score += ((PieceScores[piece->getType()] + getPsqtModifier(board, piece))
                   * ScoreModifier[piece->getColor()]);
     }
 
@@ -445,9 +432,9 @@ int ChessAI::calculateMaterialScore()
 }
 
 // @purpose: Get the PIece Square Table Modifier for a given piece
-// @parameters: Pice object to evaluate
+// @parameters: Board* board, Pice object to evaluate
 // @return: PSQT Modifier (addition)
-int ChessAI::getPsqtModifier(Piece* piece)
+int ChessAI::getPsqtModifier(Board* board, Piece* piece)
 {
     switch (piece->getType())
     {
@@ -467,7 +454,7 @@ int ChessAI::getPsqtModifier(Piece* piece)
         return QUEEN_PSQT[piece->getColor()][piece->getPos()];
 
     case KING:
-        if (isEndgame())
+        if (isEndgame(board))
         {
             return KING_EG_PSQT[piece->getColor()][piece->getPos()];
         }
@@ -482,9 +469,9 @@ int ChessAI::getPsqtModifier(Piece* piece)
 }
 
 // @purpose: Checks if the board is in the endgame
-// @parameters: None
+// @parameters: Board* board
 // @return: true if endgame, false otherwise
-bool ChessAI::isEndgame()
+bool ChessAI::isEndgame(Board* board)
 {
     // Currently, the definition of 'EndGame' is the absence of queens
     
@@ -502,9 +489,9 @@ bool ChessAI::isEndgame()
 }
 
 // @purpose: Calculate the Mobility Score for a position
-// @parameters: None
+// @parameters: Board* board
 // @return: Mobility score for the position
-int ChessAI::calculateMobilityScore()
+int ChessAI::calculateMobilityScore(Board* board)
 {
     int whiteMobility = board->getAllMoves(WHITE)->size();
     int blackMobility = board->getAllMoves(BLACK)->size();
@@ -513,18 +500,18 @@ int ChessAI::calculateMobilityScore()
 }
 
 // @purpose: Calculate the Protection Score for a position
-// @parameters: None
+// @parameters: Board* board
 // @return: Protection score for the position
-int ChessAI::calculateProtectionScore()
+int ChessAI::calculateProtectionScore(Board* board)
 {
     // TODO - Check for friendly pieces in the move list
     return 0;
 }
 
 // @purpose: Calculate the Check Score for a position
-// @parameters: None
+// @parameters: Board* board
 // @return: Check score for the position
-int ChessAI::calculateCheckScore()
+int ChessAI::calculateCheckScore(Board* board)
 {
 
     // Check if the Black King is check
@@ -545,9 +532,9 @@ int ChessAI::calculateCheckScore()
 }
 
 // @purpose: Calculate the Endgame Score for a position
-// @parameters: None
+// @parameters: Board* board
 // @return: Endgame score for the position
-int ChessAI::calculateEndgameScore()
+int ChessAI::calculateEndgameScore(Board* board)
 {
     GameResults result = board->getGameStatus();
     // If no endgame condition, then no effect on score

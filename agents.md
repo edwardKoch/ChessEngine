@@ -81,7 +81,8 @@ Set-ExecutionPolicy Bypass -Scope Process
 To ensure zero regressions across code changes, any future modifications to board state, move generation, piece movement, or build configuration must satisfy the following strict regression testing criteria before being considered complete:
 
 1. **Perft Move Generation Correctness (`PerfTest::runAllPerft()`)**:
-   - Every standard position and depth defined in `src/tests/PerfTest::runAllPerft()` must execute and output **`PASSED`** with exact matching node counts against standard chess programming perft results.
+   - For intermediate development, run perft tests up to depth 3 (`.\build\Release\ChessEngine.exe --perft 3`) to verify move generator correctness while keeping feedback loops fast.
+   - At the **end of a session** or before finalizing major changes, you must execute the "Gold Standard" benchmark: `.\build\Release\ChessEngine.exe --perft 4`. All standard positions must output **`PASSED`** with exact matching node counts.
    - Zero node count discrepancies or test failures are allowed.
 
 2. **Graphical User Interface (GUI) Verification**:
@@ -98,7 +99,7 @@ To ensure zero regressions across code changes, any future modifications to boar
 
 5. **Performance Tracking & Optimization Principle**:
    - Changes must either improve the codebase (cleaner architecture, bug fixes) or enhance performance (higher nodes-per-second / reduced node search times).
-   - Any refactoring or optimization to move generation or search must be benchmarked using `ChessEngine.exe --perft 4` (our **depth 4 gold standard**) against our documented baseline perft scores and average Nodes Per Second (NPS) in `README.md`.
+   - Any refactoring or optimization to move generation or search must be benchmarked using `ChessEngine.exe --perft 4` (our **depth 4 gold standard**) at the end of a session to ensure performance baseline alignment against the documented NPS in `README.md`.
    - Every regression run must report and verify the average Nodes Per Second (NPS) summary metric to ensure continuous performance improvements and prevent search slowdowns.
    - Zero correctness regressions are permitted; any change that degrades performance or alters expected perft node counts without justification must be reverted or refined.
 

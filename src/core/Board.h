@@ -147,6 +147,14 @@ public:
     // @return: A new board object representing the exact state
     Board *clone();
 
+    // @purpose: Get the current Zobrist key of the board state
+    // @return: 64-bit Zobrist key
+    uint64_t getZobristKey();
+
+    // @purpose: Computes the initial Zobrist hash of the board
+    // @return: 64-bit Zobrist hash
+    uint64_t computeZobristKey();
+
 private:
     // Allow a chess Game object to access the board directly
     friend class Game;
@@ -177,6 +185,8 @@ private:
 
     // Holds the Game state of the board
     Fen fen;
+    uint64_t zobristKey;
+
     GameResults gameStatus;
 
     // Holds the move history for this board

@@ -12,6 +12,7 @@
 #ifndef CHESS_AI_H
 #define CHESS_AI_H
 
+#include <atomic>
 #include <string>
 #include <future>
 
@@ -70,71 +71,68 @@ private:
     int DEPTH;
 
     // How many Nodes were searched
-    int nodesSearched;
+    std::atomic<int> nodesSearched;
 
     // What Color the AI is playing
     Colors aiPlayer;
-
-    // Board that the AI is playing on
-    Board *board;
 
     // Stores the PV from last search
     mvVector lastPV;
 
     // @purpose: Calculate the move score recursively using the MiniMax algorithm with AlphaBeta Pruning
-    // @parameters: int depth to search, Color to represent Min(Black) and Max(White)
+    // @parameters: Board* board, int depth to search, Color to represent Min(Black) and Max(White)
     // @return: Node of the best move and it's evaluation
-    ChessAI::pvNode miniMax(Move moveBefore, int depth, int alpha, int beta, Colors color);
+    ChessAI::pvNode miniMax(Board* board, Move moveBefore, int depth, int alpha, int beta, Colors color);
 
     // @purpose: Calculate the move score recursively using the MiniMax algorithm with AlphaBeta Pruning
-    // @parameters: int depth to search, Color to represent Min(Black) and Max(White)
+    // @parameters: Board* board, int depth to search, Color to represent Min(Black) and Max(White)
     // @return: Node of the best move and it's evaluation
-    int miniMax(int depth, int alpha, int beta, Colors color);
+    int miniMax(Board* board, int depth, int alpha, int beta, Colors color);
 
     // @purpose: Orders the moves for a best-first search
-    // @parameters: List of moves to order
+    // @parameters: Board* board, List of moves to order
     // @return: None
-    void moveOrdering(mvVector *moves);
+    void moveOrdering(Board* board, mvVector *moves);
 
     // @purpose: Calculate the score for a given board
-    // @parameters: None
+    // @parameters: Board* board
     // @return: score for the position
-    int evaluateBoard();
+    int evaluateBoard(Board* board);
 
     // @purpose: Calculate the Material Score for a position
-    // @parameters: None
+    // @parameters: Board* board
     // @return: material score for the position
-    int calculateMaterialScore();
+    int calculateMaterialScore(Board* board);
 
     // @purpose: Get the PIece Square Table Modifier for a given piece
-    // @parameters: Pice object to evaluate
+    // @parameters: Board* board, Pice object to evaluate
     // @return: PSQT Modifier (addition)
-    int getPsqtModifier(Piece *piece);
+    int getPsqtModifier(Board* board, Piece *piece);
 
     // @purpose: Checks if the board is in the endgame
-    // @parameters: None
+    // @parameters: Board* board
     // @return: true if endgame, false otherwise
-    bool isEndgame();
+    bool isEndgame(Board* board);
 
     // @purpose: Calculate the Mobility Score for a position
-    // @parameters: None
+    // @parameters: Board* board
     // @return: Mobility score for the position
-    int calculateMobilityScore();
+    int calculateMobilityScore(Board* board);
 
     // @purpose: Calculate the Protection Score for a position
-    // @parameters: None
+    // @parameters: Board* board
     // @return: Protection score for the position
-    int calculateProtectionScore();
+    int calculateProtectionScore(Board* board);
 
     // @purpose: Calculate the Check Score for a position
-    // @parameters: None
+    // @parameters: Board* board
     // @return: Check score for the position
-    int calculateCheckScore();
+    int calculateCheckScore(Board* board);
 
     // @purpose: Calculate the Endgame Score for a position
-    // @parameters: None
+    // @parameters: Board* board
     // @return: Endgame score for the position
-    int calculateEndgameScore();
+    int calculateEndgameScore(Board* board);
 };
 
 #endif // CHESS_AI_H

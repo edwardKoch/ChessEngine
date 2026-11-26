@@ -22,12 +22,13 @@
 #include "pieces/Knight.h"
 #include "pieces/Queen.h"
 #include "pieces/Rook.h"
+#include "Zobrist.h"
 
 // @purpose: Construct and initalize all pieces on the board
 // @parameters: string fen that holds a fen position of a board
 // @return: None
-Board::Board(const char* fenString)
-    : board{ 0 },
+Board::Board(const char *fenString)
+    : board{0},
       charBoard(new char[Chess::NumRanks * Chess::NumFiles]),
       fen(fenString),
       gameStatus(IN_PROGRESS),
@@ -52,7 +53,6 @@ Board::Board(const char* fenString)
 // Default Destructor
 Board::~Board()
 {
-
 }
 
 // @purpose: Construct and initalize all pieces on the board
@@ -222,7 +222,7 @@ void Board::calculateFen()
 // @purpose: Returns the FEN object of the game state
 // @parameters: None
 // @return: Fen* FEN representation
-Fen* Board::getFen()
+Fen *Board::getFen()
 {
     return &fen;
 }
@@ -238,10 +238,10 @@ GameResults Board::getGameStatus()
 // @purpose: Generates the FEN.piecePlacement representation of the Board
 // @parameters: None
 // @return: const char* FEN representation
-const char* Board::getPiecePlacement()
+const char *Board::getPiecePlacement()
 {
     const int MaxFenLength = 71;
-    char* piecePlacement = new char[MaxFenLength];
+    char *piecePlacement = new char[MaxFenLength];
 
     int emptySquares = 0;
     int fenIndex = 0;
@@ -283,28 +283,28 @@ const char* Board::getPiecePlacement()
             // Reset the number of empty squares
             emptySquares = 0;
         }
-        
+
         // If a piece is found
         if (board[square] != 0)
         {
             // Place the piece (as a char) into the FEN
             piecePlacement[fenIndex++] = board[square]->getCharId();
         }
-    }    
+    }
 
     // Fill the rest of the string with Null Characters
     while (++fenIndex < MaxFenLength)
     {
         piecePlacement[fenIndex] = '\0';
     }
-    
+
     return piecePlacement;
 }
 
 // @purpose: Gets the Fen Representation of the board state
 // @parameters: None
 // @return: const char* char representation
-const char* Board::getFenString()
+const char *Board::getFenString()
 {
     fen.constructFen(getPiecePlacement());
     return fen.fen;
@@ -313,7 +313,7 @@ const char* Board::getFenString()
 // @purpose: Gets the 64-length character array that represents the board state
 // @parameters: None
 // @return: const char* char representation
-const char* Board::getCharBoard()
+const char *Board::getCharBoard()
 {
     return charBoard;
 }
@@ -354,7 +354,7 @@ void Board::addCheckPath(sqVector checkPath, Colors king)
 // @purpose: Gets all of the check paths from an enemy to a king
 // @parameters: Color of king
 // @return: vector of paths from which the king is in check
-std::vector<sqVector>* Board::getCheckPaths(Colors king)
+std::vector<sqVector> *Board::getCheckPaths(Colors king)
 {
     if (king == WHITE)
     {
@@ -369,7 +369,7 @@ std::vector<sqVector>* Board::getCheckPaths(Colors king)
 // @purpose: Get a reference to a piece on the board
 // @parameters: Square where the piece is
 // @return: Piece reference
-Piece* Board::getPieceAt(Squares pos)
+Piece *Board::getPieceAt(Squares pos)
 {
     return board[pos];
 }
@@ -377,7 +377,7 @@ Piece* Board::getPieceAt(Squares pos)
 // @purpose: Get a reference to the king of a given color
 // @parameters: Color of the King
 // @return: Piece reference
-Piece* Board::getKing(Colors color)
+Piece *Board::getKing(Colors color)
 {
     if (color == WHITE)
     {
@@ -394,10 +394,10 @@ Piece* Board::getKing(Colors color)
 // @return: None
 void Board::calculateAllMoves(Colors pieceColor)
 {
-    sqVector* tmp;
-    mvVector* tmpMv = 0;
-    mvVector* moves = 0;
-    sqVector* protects = 0;
+    sqVector *tmp;
+    mvVector *tmpMv = 0;
+    mvVector *moves = 0;
+    sqVector *protects = 0;
 
     // Only Update the moves array of the current color
     if (pieceColor == WHITE)
@@ -418,7 +418,8 @@ void Board::calculateAllMoves(Colors pieceColor)
 
     for (int square = A8; square <= H1; square++)
     {
-        if (board[square] == 0) continue;
+        if (board[square] == 0)
+            continue;
 
         if (board[square]->getColor() == pieceColor)
         {
@@ -441,7 +442,7 @@ void Board::calculateAllMoves(Colors pieceColor)
 // @purpose: Get all moves of all pieces of one color
 // @parameters: Color of the pieces to calculate moves for
 // @return: vector of all moves that the color can move to
-mvVector* Board::getAllMoves(Colors pieceColor)
+mvVector *Board::getAllMoves(Colors pieceColor)
 {
     if (pieceColor == WHITE)
     {
@@ -456,7 +457,7 @@ mvVector* Board::getAllMoves(Colors pieceColor)
 // @purpose: Get the move hisotry for the game
 // @parameters: None
 // @return: Vector of moves that have been played
-mvVector* Board::getMoveHistory()
+mvVector *Board::getMoveHistory()
 {
     return &moveHistory;
 }
@@ -464,7 +465,7 @@ mvVector* Board::getMoveHistory()
 // @purpose: Get all squares that one piece is protecting
 // @parameters: Color of the pieces to calculate moves for
 // @return: vector of all squares that the color can move to
-sqVector* Board::getAllProtected(Colors pieceColor)
+sqVector *Board::getAllProtected(Colors pieceColor)
 {
     if (pieceColor == WHITE)
     {
@@ -606,8 +607,8 @@ void Board::undoMove()
 // @return: Enumeration of game ends
 GameResults Board::checkEndgame()
 {
-    mvVector* moves = getAllMoves(fen.activeColor);
-    std::vector<sqVector>* checkPaths = getCheckPaths(fen.activeColor);
+    mvVector *moves = getAllMoves(fen.activeColor);
+    std::vector<sqVector> *checkPaths = getCheckPaths(fen.activeColor);
 
     // Check if there are no legal moves
     if (moves->empty())
@@ -653,7 +654,7 @@ GameResults Board::checkEndgame()
         }
 
         // If the piece placement and castling rights are the same, count a repetition
-        if (strcmp(fen.piecePlacement,it->oldFen.piecePlacement) == 0 &&
+        if (strcmp(fen.piecePlacement, it->oldFen.piecePlacement) == 0 &&
             fen.activeColor == it->oldFen.activeColor &&
             fen.enPassantTarget == it->oldFen.enPassantTarget &&
             fen.kingCastleWhite == it->oldFen.kingCastleWhite &&
@@ -694,13 +695,13 @@ void Board::movePiece(Squares start, Squares end)
     if (fen.activeColor == BLACK)
     {
         fen.fullmoveNumber += 1;
-    }   
+    }
 }
 
 // @purpose: Handle all En Passant Actions
 // @parameters: Move object to update
 // @return: None
-void Board::checkEnPassant(Move* move)
+void Board::checkEnPassant(Move *move)
 {
     // Handle En Passant Captures
     if (move->end == fen.enPassantTarget)
@@ -725,7 +726,7 @@ void Board::checkEnPassant(Move* move)
         fen.enPassantTarget = (Squares)(move->end - 8);
     }
     else if (move->pieceMoved->getCharId() == 'P' &&
-        abs(move->start - move->end) == 16)
+             abs(move->start - move->end) == 16)
     {
         fen.enPassantTarget = (Squares)(move->end + 8);
     }
@@ -738,7 +739,7 @@ void Board::checkEnPassant(Move* move)
 // @purpose: Handle all Castling Actions
 // @parameters: Move object to update
 // @return: None
-void Board::checkCastling(Move* move)
+void Board::checkCastling(Move *move)
 {
     // Handle White Castling
     if (move->pieceMoved->getCharId() == 'K')
@@ -814,7 +815,7 @@ void Board::checkCastling(Move* move)
 // @purpose: Promotes a Pawn that reaches the end of the board
 // @parameters: Move object to update
 // @return: None
-void Board::promotePawn(Move* move)
+void Board::promotePawn(Move *move)
 {
     // Remove the pawn from the board
     board[move->end] = 0;
@@ -873,7 +874,8 @@ void Board::clearAllConditions()
     // Clear all pin paths
     for (int square = A8; square <= H1; square++)
     {
-        if (board[square] == 0) continue;
+        if (board[square] == 0)
+            continue;
 
         board[square]->clearPin();
     }
@@ -886,16 +888,16 @@ void Board::processEndgame()
 {
     // Check if there is an endgame condition
     gameStatus = checkEndgame();
-    if (gameStatus == IN_PROGRESS) return;
+    if (gameStatus == IN_PROGRESS)
+        return;
 
-    //Logger::log("%s!\n", Chess::EndgameChars[gameStatus]);
+    // Logger::log("%s!\n", Chess::EndgameChars[gameStatus]);
 }
 // @purpose: Clones the current board state
 // @parameters: None
 // @return: A new board object representing the exact state
-Board* Board::clone()
+Board *Board::clone()
 {
-    Board* newBoard = new Board(getFenString());
+    Board *newBoard = new Board(getFenString());
     return newBoard;
 }
-

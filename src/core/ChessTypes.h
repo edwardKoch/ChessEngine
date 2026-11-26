@@ -110,3 +110,12 @@ namespace Chess
         "DRAW BY STALEMATE"
     };
 }
+
+// Transposition table flags
+enum TranspositionFlag
+{
+    EXACT,
+    LOWERBOUND,
+    UPPERBOUND
+};
+

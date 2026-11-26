@@ -13,13 +13,13 @@ Currently, this repository serves as a playground and learning environment for e
 ## Project Structure & Architecture
 
 - **`main.cpp`**: Entry point for running games or performance benchmarking.
-- **`Board.cpp / Board.h`**: Core board state representation, move generation, execution, and validation.
-- **`Move.cpp / Move.h`**: Move encoding and decoding logic.
-- **`ChessAI.cpp / ChessAI.h`**: Minimax / Alpha-Beta search AI, move ordering, and evaluation functions.
-- **`Fen.cpp / Fen.h`**: FEN string import and export.
-- **`PerfTest.cpp / PerfTest.h`**: Performance (`perft`) testing suite validating move generator correctness and node counts against standard chess positions.
-- **`Game.cpp / Game.h`**: Game loop management and user interaction.
-- **`ChessGraphics.cpp / ChessGraphics.h`**: Graphical interface rendering / display utilities.
+- **`src/core/Board.cpp / Board.h`**: Core board state representation, move generation, execution, and validation.
+- **`src/core/Move.cpp / Move.h`**: Move encoding and decoding logic.
+- **`src/core/ChessAI.cpp / ChessAI.h`**: Minimax / Alpha-Beta search AI, move ordering, and evaluation functions.
+- **`src/core/Fen.cpp / Fen.h`**: FEN string import and export.
+- **`src/tests/PerfTest.cpp / PerfTest.h`**: Performance (`perft`) testing suite validating move generator correctness and node counts against standard chess positions.
+- **`src/core/Game.cpp / Game.h`**: Game loop management and user interaction.
+- **`src/ui/ChessGraphics.cpp / ChessGraphics.h`**: Graphical interface rendering / display utilities.
 
 ---
 

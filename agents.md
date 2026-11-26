@@ -60,18 +60,18 @@ Welcome to the **ChessEngine** repository! This document serves as the primary g
 ## 3. Codebase Architecture & Key Files
 
 - **`main.cpp`**: Entry point. Configures and starts games or performance tests (`Perft`).
-- **`Board.cpp / Board.h`**: Core chess board state representation, move execution, validation, and board state queries.
-- **`Move.cpp / Move.h`**: Move encoding, decoding, and representation.
-- **`ChessAI.cpp / ChessAI.h`**: Search algorithms (Alpha-Beta, Minimax) and evaluation logic.
-- **`Game.cpp / Game.h`**: Game loop management, turn handling, user interaction.
-- **`Fen.cpp / Fen.h`**: FEN import/export for game states.
-- **`PerfTest.cpp / PerfTest.h`**: Performance tests (`perft`) validating move generator correctness and node counts against standard chess positions.
+- **`src/core/Board.cpp / Board.h`**: Core chess board state representation, move execution, validation, and board state queries.
+- **`src/core/Move.cpp / Move.h`**: Move encoding, decoding, and representation.
+- **`src/core/ChessAI.cpp / ChessAI.h`**: Search algorithms (Alpha-Beta, Minimax) and evaluation logic.
+- **`src/core/Game.cpp / Game.h`**: Game loop management, turn handling, user interaction.
+- **`src/core/Fen.cpp / Fen.h`**: FEN import/export for game states.
+- **`src/tests/PerfTest.cpp / PerfTest.h`**: Performance tests (`perft`) validating move generator correctness and node counts against standard chess positions.
 - **Piece Classes**:
-  - `Piece.cpp / Piece.h` (Base class)
-  - `Pawn`, `Knight`, `Bishop`, `Rook`, `Queen`, `King`
-  - `SlidingPiece` (Helper for sliding piece move generation)
-- **`ChessGraphics.cpp / ChessGraphics.h`**: Graphical rendering / display utilities.
-- **`Logger.cpp / Logger.h`**: Logging utilities.
+  - `src/pieces/Piece.cpp / Piece.h` (Base class)
+  - `src/pieces/Pawn`, `Knight`, `Bishop`, `Rook`, `Queen`, `King`
+  - `src/pieces/SlidingPiece` (Helper for sliding piece move generation)
+- **`src/ui/ChessGraphics.cpp / ChessGraphics.h`**: Graphical rendering / display utilities.
+- **`src/core/Logger.cpp / Logger.h`**: Logging utilities.
 
 ---
 
@@ -80,11 +80,11 @@ Welcome to the **ChessEngine** repository! This document serves as the primary g
 To ensure zero regressions across code changes, any future modifications to board state, move generation, piece movement, or build configuration must satisfy the following strict regression testing criteria before being considered complete:
 
 1. **Perft Move Generation Correctness (`PerfTest::runAllPerft()`)**:
-   - Every standard position and depth defined in `PerfTest::runAllPerft()` must execute and output **`PASSED`** with exact matching node counts against standard chess programming perft results.
+   - Every standard position and depth defined in `src/tests/PerfTest::runAllPerft()` must execute and output **`PASSED`** with exact matching node counts against standard chess programming perft results.
    - Zero node count discrepancies or test failures are allowed.
 
 2. **Graphical User Interface (GUI) Verification**:
-   - The SFML graphical interface (`ChessGraphics` / `Game`) must compile cleanly and run successfully.
+   - The SFML graphical interface (`src/ui/ChessGraphics` / `src/core/Game`) must compile cleanly and run successfully.
    - A human developer (or agent verification check) must ensure the graphical window launches, renders the main menu correctly (`Chess!`, `Human vs Human`, `Human vs Computer`, `Computer vs Computer`), and allows interactive gameplay without rendering or event handling crashes.
 
 3. **Portable Build Verification**:

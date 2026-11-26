@@ -72,27 +72,42 @@ Move ChessAI::getBestMove(Board* boardIn, Colors color)
     moveOrdering(boardIn, &allMoves);
 
     // Parallel root evaluation
-    std::vector<std::future<RootMoveTask>> futures;
+    unsigned int numThreads = std::max(1u, std::thread::hardware_concurrency());
+    size_t numMoves = allMoves.size();
+    size_t chunkSize = (numMoves + numThreads - 1) / numThreads;
+    
+    std::vector<std::future<std::vector<RootMoveTask>>> futures;
     Colors nextColor = (color == WHITE) ? BLACK : WHITE;
 
-    for (const auto& move : allMoves) {
-        futures.push_back(std::async(std::launch::async, &ChessAI::evaluateRootMove, this, boardIn, move, DEPTH - 1, alpha, beta, nextColor));
+    for (size_t i = 0; i < numMoves; i += chunkSize) {
+        size_t end = std::min(i + chunkSize, numMoves);
+        std::vector<Move> chunk(allMoves.begin() + i, allMoves.begin() + end);
+        
+        futures.push_back(std::async(std::launch::async, [this, boardIn, chunk, nextColor]() {
+            std::vector<RootMoveTask> results;
+            for (const auto& move : chunk) {
+                results.push_back(this->evaluateRootMove(boardIn, move, DEPTH - 1, INT_MIN, INT_MAX, nextColor));
+            }
+            return results;
+        }));
     }
 
     // Collect and aggregate results
     for (auto& fut : futures) {
-        RootMoveTask result = fut.get();
-        if (color == WHITE) {
-            if (result.eval > alpha) {
-                bestPath.eval = result.eval;
-                bestPath.variation = result.variation;
-                alpha = result.eval;
-            }
-        } else {
-            if (result.eval < beta) {
-                bestPath.eval = result.eval;
-                bestPath.variation = result.variation;
-                beta = result.eval;
+        std::vector<RootMoveTask> chunkResults = fut.get();
+        for (const auto& result : chunkResults) {
+            if (color == WHITE) {
+                if (result.eval > alpha) {
+                    bestPath.eval = result.eval;
+                    bestPath.variation = result.variation;
+                    alpha = result.eval;
+                }
+            } else {
+                if (result.eval < beta) {
+                    bestPath.eval = result.eval;
+                    bestPath.variation = result.variation;
+                    beta = result.eval;
+                }
             }
         }
     }

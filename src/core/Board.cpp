@@ -890,3 +890,12 @@ void Board::processEndgame()
 
     //Logger::log("%s!\n", Chess::EndgameChars[gameStatus]);
 }
+// @purpose: Clones the current board state
+// @parameters: None
+// @return: A new board object representing the exact state
+Board* Board::clone()
+{
+    Board* newBoard = new Board(getFenString());
+    return newBoard;
+}
+

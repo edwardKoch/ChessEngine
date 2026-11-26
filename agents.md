@@ -27,6 +27,7 @@ Welcome to the **ChessEngine** repository! This document serves as the primary g
 
 ```powershell
 # Windows PowerShell
+Set-ExecutionPolicy Bypass -Scope Process
 .\build.ps1
 
 # Linux / macOS Bash

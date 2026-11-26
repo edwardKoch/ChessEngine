@@ -27,8 +27,8 @@ public:
     // @purpose: Construct and initalize all pieces on the board
     // @parameters: string fen that holds a fen position of a board
     // @return: None
-    Board(const char* fen = Chess::startingFen);
-   
+    Board(const char *fen = Chess::startingFen);
+
     // Default Destructor
     ~Board();
 
@@ -60,7 +60,7 @@ public:
     // @purpose: Returns the FEN object of the game state
     // @parameters: None
     // @return: Fen* FEN representation
-    Fen* getFen();
+    Fen *getFen();
 
     // @purpose: Returns the status of the game
     // @parameters: None
@@ -70,17 +70,17 @@ public:
     // @purpose: Generates the FEN.piecePlacement representation of the Board
     // @parameters: None
     // @return: const char* FEN representation
-    const char* getPiecePlacement();
+    const char *getPiecePlacement();
 
     // @purpose: Gets the Fen Representation of the board state
     // @parameters: None
     // @return: const char* char representation
-    const char* getFenString();
+    const char *getFenString();
 
     // @purpose: Gets the 64-length character array that represents the board state
     // @parameters: None
     // @return: const char* char representation
-    const char* getCharBoard();
+    const char *getCharBoard();
 
     // @purpose: Generates a 64-length character array that represents the board state
     // @parameters: None
@@ -95,17 +95,17 @@ public:
     // @purpose: Gets all of the check paths from an enemy to a king
     // @parameters: Color of king
     // @return: vector of paths from which the king is in check
-    std::vector<sqVector>* getCheckPaths(Colors king);
+    std::vector<sqVector> *getCheckPaths(Colors king);
 
     // @purpose: Get a reference to a piece on the board
     // @parameters: Square where the piece is
     // @return: Piece reference
-    Piece* getPieceAt(Squares pos);
+    Piece *getPieceAt(Squares pos);
 
     // @purpose: Get a reference to the king of a given color
     // @parameters: Color of the King
     // @return: Piece reference
-    Piece* getKing(Colors color);
+    Piece *getKing(Colors color);
 
     // @purpose: Calculates all moves of all pieces of one color
     // @parameters: Color of the pieces to calculate moves for
@@ -115,17 +115,17 @@ public:
     // @purpose: Get all moves of all pieces of one color
     // @parameters: Color of the pieces to calculate moves for
     // @return: vector of all moves that the color can move to
-    mvVector* getAllMoves(Colors pieceColor);
+    mvVector *getAllMoves(Colors pieceColor);
 
     // @purpose: Get the move hisotry for the game
     // @parameters: None
     // @return: Vector of moves that have been played
-    mvVector* getMoveHistory();
+    mvVector *getMoveHistory();
 
     // @purpose: Get all squares that one piece is protecting
     // @parameters: Color of the pieces to calculate moves for
     // @return: vector of all squares that the color can move to
-    sqVector* getAllProtected(Colors pieceColor);
+    sqVector *getAllProtected(Colors pieceColor);
 
     // @purpose: Moves a piece from one square to another
     // @parameters: Move object with all move information
@@ -142,33 +142,38 @@ public:
     // @return: Enumeration of game ends
     GameResults checkEndgame();
 
+    // @purpose: Clones the current board state
+    // @parameters: None
+    // @return: A new board object representing the exact state
+    Board *clone();
+
 private:
     // Allow a chess Game object to access the board directly
     friend class Game;
 
     // array to hold the game state
-    Piece* board[Chess::NumRanks*Chess::NumFiles];
+    Piece *board[Chess::NumRanks * Chess::NumFiles];
     /*
-    * board is essentialy an 8x8 array that represents a chess board as depicted below
-    *   - - - - - - - - 
-    * 8|r n b q k b n r |
-    * 7|p p p p p p p p |
-    * 6|. . . . . . . . |
-    * 5|. . . . . . . . |
-    * 4|. . . . . . . . |
-    * 3|. . . . . . . . |
-    * 2|P P P P P P P P |
-    * 1|R N B Q K B N R |
-    *   - - - - - - - - 
-    *   A B C D E F G H
-    */
+     * board is essentialy an 8x8 array that represents a chess board as depicted below
+     *   - - - - - - - -
+     * 8|r n b q k b n r |
+     * 7|p p p p p p p p |
+     * 6|. . . . . . . . |
+     * 5|. . . . . . . . |
+     * 4|. . . . . . . . |
+     * 3|. . . . . . . . |
+     * 2|P P P P P P P P |
+     * 1|R N B Q K B N R |
+     *   - - - - - - - -
+     *   A B C D E F G H
+     */
 
     // pointer to the Kings
-    Piece* WhiteKing;
-    Piece* BlackKing;
+    Piece *WhiteKing;
+    Piece *BlackKing;
 
     // Holds a 64-length character representation of the current game state
-    char* charBoard;
+    char *charBoard;
 
     // Holds the Game state of the board
     Fen fen;
@@ -197,17 +202,17 @@ private:
     // @purpose: Handle all En Passant Actions
     // @parameters: Move object to update
     // @return: None
-    void checkEnPassant(Move* move);
+    void checkEnPassant(Move *move);
 
     // @purpose: Handle all Castling Actions
     // @parameters: Move object to update
     // @return: None
-    void checkCastling(Move* move);
+    void checkCastling(Move *move);
 
     // @purpose: Promotes a Pawn that reaches the end of the board
     // @parameters: Move object to update
     // @return: None
-    void promotePawn(Move* move);
+    void promotePawn(Move *move);
 
     // @purpose: Clears the check conditions and pinnedPath from all pieces
     // @parameters: None
@@ -218,8 +223,6 @@ private:
     // @parameters: None
     // @return: None
     void processEndgame();
-
-
 };
 
-#endif //BOARD_H
+#endif // BOARD_H

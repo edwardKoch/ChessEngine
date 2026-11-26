@@ -12,6 +12,9 @@
 #ifndef CHESS_AI_H
 #define CHESS_AI_H
 
+#include <string>
+#include <future>
+
 #include <map>
 
 #include "core/ChessTypes.h"
@@ -25,7 +28,23 @@ class Piece;
 class ChessAI
 {
 public:
-    // Default Constructor
+    // Struct to track the best variation
+    struct pvNode
+    {
+        int eval;
+        mvVector variation;
+
+        pvNode() : eval(0), variation() { ; }
+    };
+
+    // Struct to hold parallel task results
+    struct RootMoveTask
+    {
+        Move move;
+        int eval;
+        mvVector variation;
+    };
+
     ChessAI(Colors colorIn, int depthIn);
 
     // Default Destructor
@@ -39,19 +58,14 @@ public:
     // @purpose: Get the Best move for a given color
     // @parameters: Board object
     // @return: The best move to make
-    Move getBestMove(Board* boardIn, Colors color);
+    Move getBestMove(Board *boardIn, Colors color);
+
+    // @purpose: Helper for worker threads to evaluate a root move
+    // @parameters: Board* rootBoard, Move move, int depth, int alpha, int beta, Colors nextColor
+    // @return: Resulting evaluation and variation
+    RootMoveTask evaluateRootMove(Board *rootBoard, Move move, int depth, int alpha, int beta, Colors nextColor);
 
 private:
-
-    // Struct to track the best variation
-    struct pvNode
-    {
-        int eval;
-        mvVector variation;
-
-        pvNode() : eval(0), variation() { ; }
-    };
-
     // How far to Search
     int DEPTH;
 
@@ -62,7 +76,7 @@ private:
     Colors aiPlayer;
 
     // Board that the AI is playing on
-    Board* board;
+    Board *board;
 
     // Stores the PV from last search
     mvVector lastPV;
@@ -80,7 +94,7 @@ private:
     // @purpose: Orders the moves for a best-first search
     // @parameters: List of moves to order
     // @return: None
-    void moveOrdering(mvVector* moves);
+    void moveOrdering(mvVector *moves);
 
     // @purpose: Calculate the score for a given board
     // @parameters: None
@@ -95,7 +109,7 @@ private:
     // @purpose: Get the PIece Square Table Modifier for a given piece
     // @parameters: Pice object to evaluate
     // @return: PSQT Modifier (addition)
-    int getPsqtModifier(Piece* piece);
+    int getPsqtModifier(Piece *piece);
 
     // @purpose: Checks if the board is in the endgame
     // @parameters: None
@@ -121,8 +135,6 @@ private:
     // @parameters: None
     // @return: Endgame score for the position
     int calculateEndgameScore();
-
-
 };
 
 #endif // CHESS_AI_H

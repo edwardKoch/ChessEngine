@@ -71,80 +71,32 @@ Move ChessAI::getBestMove(Board* boardIn, Colors color)
     time_t stop;
     time(&start);
 
-    // Evaluate for the Maximizing Player (White)
-    if (color == WHITE)
-    {
-        int maxEvaluation = INT_MIN;
-        int currentEvaluation = INT_MIN;
-        // Get all of Whites moves
-        mvVector allMoves = *board->getAllMoves(WHITE);
-        moveOrdering(&allMoves);
+    // Export root board FEN for thread isolation
+    mvVector allMoves = (color == WHITE) ? *board->getAllMoves(WHITE) : *board->getAllMoves(BLACK);
+    moveOrdering(&allMoves);
 
-        // Loop through all possible moves for White
-        for (mvVector::iterator it = allMoves.begin(); it != allMoves.end(); ++it)
-        {
-            // Make a candiate move
-            board->makeMove(*it);
+    // Parallel root evaluation
+    std::vector<std::future<RootMoveTask>> futures;
+    Colors nextColor = (color == WHITE) ? BLACK : WHITE;
 
-            // evaluate the results of that move
-            tmpNode = miniMax(board->getMoveHistory()->back(), DEPTH - 1, alpha, beta, BLACK);
-            currentEvaluation = tmpNode.eval;
-            // Undo the move
-            board->undoMove();
-
-            if (currentEvaluation > maxEvaluation)
-            {
-                bestPath.eval = currentEvaluation;
-                bestPath.variation = tmpNode.variation;
-
-                maxEvaluation = currentEvaluation;
-            }
-            if (currentEvaluation > alpha)
-            {
-                alpha = currentEvaluation;
-            }
-            if (beta <= alpha)
-            {
-                break;
-            }
-        }
+    for (const auto& move : allMoves) {
+        futures.push_back(std::async(std::launch::async, &ChessAI::evaluateRootMove, this, board, move, DEPTH - 1, alpha, beta, nextColor));
     }
-    // Evaluate the Minimizing Player (Black)
-    else
-    {
-        int minEvaluation = INT_MAX;
-        int currentEvaluation = INT_MAX;
-        // Get all of Blacks moves
-        mvVector allMoves = *board->getAllMoves(BLACK);
-        moveOrdering(&allMoves);
 
-        // Loop through all possible moves for Black
-        for (mvVector::iterator it = allMoves.begin(); it != allMoves.end(); ++it)
-        {
-            // Make a candiate move
-            board->makeMove(*it);
-
-            // evaluate the results of that move
-            tmpNode = miniMax(board->getMoveHistory()->back(), DEPTH - 1, alpha, beta, WHITE);
-            currentEvaluation = tmpNode.eval;
-
-            // Undo the move
-            board->undoMove();
-
-            if (currentEvaluation < minEvaluation)
-            {
-                bestPath.eval = currentEvaluation;
-                bestPath.variation = tmpNode.variation;
-
-                minEvaluation = currentEvaluation;
+    // Collect and aggregate results
+    for (auto& fut : futures) {
+        RootMoveTask result = fut.get();
+        if (color == WHITE) {
+            if (result.eval > alpha) {
+                bestPath.eval = result.eval;
+                bestPath.variation = result.variation;
+                alpha = result.eval;
             }
-            if (currentEvaluation < beta)
-            {
-                beta = currentEvaluation;
-            }
-            if (beta <= alpha)
-            {
-                break;
+        } else {
+            if (result.eval < beta) {
+                bestPath.eval = result.eval;
+                bestPath.variation = result.variation;
+                beta = result.eval;
             }
         }
     }
@@ -421,6 +373,37 @@ void ChessAI::moveOrdering(mvVector* moves)
     moves->insert(moves->begin(), pvMoves.begin(), pvMoves.end());
 
 }
+
+// @purpose: Helper for worker threads to evaluate a root move
+// @parameters: Root FEN, Move to evaluate, Depth, Alpha, Beta, Next color
+// @return: Resulting evaluation and variation
+ChessAI::RootMoveTask ChessAI::evaluateRootMove(Board* rootBoard, Move move, int depth, int alpha, int beta, Colors nextColor)
+{
+    // Clone the root board for thread isolation
+    Board* localBoard = rootBoard->clone();
+    
+    // Make the root move
+    localBoard->makeMove(move);
+    
+    // Evaluate the resulting position
+    // Use the overloaded miniMax that takes a Move and returns a pvNode
+    // Note: We need to set the local board to the AI
+    Board* originalBoard = this->board;
+    this->board = localBoard;
+    
+    pvNode result = miniMax(localBoard->getMoveHistory()->back(), depth, alpha, beta, nextColor);
+    
+    this->board = originalBoard;
+    
+    RootMoveTask task;
+    task.move = move;
+    task.eval = result.eval;
+    task.variation = result.variation;
+    
+    delete localBoard;
+    return task;
+}
+
 
 // @purpose: Calculate the score for a given board
 // @parameters: None

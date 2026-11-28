@@ -23,6 +23,13 @@ Welcome to the **ChessEngine** repository! This document serves as the primary g
 - **Platform**: Cross-platform (`win32`, `x64`, Linux, macOS).
 - **Testing**: Built-in Performance/Perft testing suite (`PerfTest.cpp`).
 
+## Build Optimizations
+
+- **`FETCHCONTENT_FULLY_DISCONNECTED`**: Automatically enabled when external dependencies are already populated in `_deps`, avoiding unnecessary network checks and re-configurations during CMake configure steps.
+- **`-CleanApp` (`build.ps1 -CleanApp`)**: Selectively cleans application object directories and executables (`ChessEngine` & `ChessEngineTests`) without triggering build system checks, re-downloads, or re-compilations of external dependencies (SFML & Catch2).
+
+---
+
 ### Build & Run Commands
 
 ```powershell

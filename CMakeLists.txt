@@ -29,13 +29,25 @@ set(SFML_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(SFML_BUILD_DOC OFF CACHE BOOL "" FORCE)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
+# Prevent re-downloading/re-configuring FetchContent dependencies if already populated
+if(EXISTS "${CMAKE_CURRENT_BINARY_DIR}/_deps/sfml-subbuild")
+    set(FETCHCONTENT_FULLY_DISCONNECTED ON CACHE BOOL "" FORCE)
+endif()
+
 FetchContent_Declare(
     SFML
     GIT_REPOSITORY https://github.com/SFML/SFML.git
     GIT_TAG        2.6.1
 )
 
-FetchContent_MakeAvailable(SFML)
+# Integrate Catch2 v3 using FetchContent
+FetchContent_Declare(
+  Catch2
+  GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+  GIT_TAG        v3.5.2
+)
+
+FetchContent_MakeAvailable(SFML Catch2)
 
 # Collect all source files for main engine (excluding tests)
 file(GLOB_RECURSE CORE_SOURCES "src/core/*.cpp" "src/pieces/*.cpp" "src/ui/*.cpp" "src/tests/PerfTest.cpp" "src/main.cpp")
@@ -50,14 +62,6 @@ add_executable(ChessEngine ${CORE_SOURCES} ${CORE_HEADERS})
 # Link SFML libraries (using SYSTEM includes where possible or standard linking)
 target_link_libraries(ChessEngine PRIVATE sfml-graphics sfml-window sfml-system)
 
-# Integrate Catch2 v3 using FetchContent
-FetchContent_Declare(
-  Catch2
-  GIT_REPOSITORY https://github.com/catchorg/Catch2.git
-  GIT_TAG        v3.5.2
-)
-FetchContent_MakeAvailable(Catch2)
-
 # Create test executable ChessEngineTests without SFML
 file(GLOB_RECURSE TEST_SOURCES "src/tests/unit/*.cpp")
 file(GLOB_RECURSE TEST_CORE_SOURCES "src/core/*.cpp" "src/pieces/*.cpp")
@@ -69,6 +73,7 @@ add_executable(ChessEngineTests
 )
 target_include_directories(ChessEngineTests PRIVATE src src/pieces src/core src/tests)
 target_link_libraries(ChessEngineTests PRIVATE Catch2::Catch2WithMain)
+
 
 # Copy resources directory to build output directory so graphical assets load correctly
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/resources")

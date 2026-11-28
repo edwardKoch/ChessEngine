@@ -34,11 +34,8 @@ Piece::Piece(char idIn, Colors colorIn, Squares posIn)
     }
 }
 
-// Default Destructor
-Piece::~Piece()
-{
+// Default Destructor removed (using = default in header)
 
-}
 
 // @purpose: Get a character representation of this piece
 // @parameters: None

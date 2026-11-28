@@ -7,7 +7,8 @@
 
 param(
     [string]$Configuration = "Release",
-    [switch]$Clean
+    [switch]$Clean,
+    [switch]$CleanApp
 )
 
 $ErrorActionPreference = "Stop"
@@ -16,7 +17,7 @@ $ErrorActionPreference = "Stop"
 Get-Process -Name "*ChessEngine*" -ErrorAction SilentlyContinue | Stop-Process -Force
 
 if ($Clean -and (Test-Path "build")) {
-    Write-Host "Cleaning build directory..." -ForegroundColor Cyan
+    Write-Host "Cleaning build directory completely..." -ForegroundColor Cyan
     Remove-Item -LiteralPath "build" -Recurse -Force
 }
 
@@ -42,6 +43,14 @@ if ($env:VCPKG_ROOT) {
 
 Write-Host "Configuring CMake..." -ForegroundColor Cyan
 & $CMakePath @CMakeArgs
+
+if ($CleanApp) {
+    Write-Host "Cleaning application targets (ChessEngine & ChessEngineTests)..." -ForegroundColor Cyan
+    if (Test-Path "build/ChessEngine.dir") { Remove-Item -LiteralPath "build/ChessEngine.dir" -Recurse -Force -ErrorAction SilentlyContinue }
+    if (Test-Path "build/ChessEngineTests.dir") { Remove-Item -LiteralPath "build/ChessEngineTests.dir" -Recurse -Force -ErrorAction SilentlyContinue }
+    if (Test-Path "build/Release/ChessEngine.exe") { Remove-Item -LiteralPath "build/Release/ChessEngine.exe" -Force -ErrorAction SilentlyContinue }
+    if (Test-Path "build/Release/ChessEngineTests.exe") { Remove-Item -LiteralPath "build/Release/ChessEngineTests.exe" -Force -ErrorAction SilentlyContinue }
+}
 
 Write-Host "Building ChessEngine ($Configuration)..." -ForegroundColor Cyan
 & $CMakePath --build build --config $Configuration

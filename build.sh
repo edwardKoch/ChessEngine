@@ -3,18 +3,20 @@ set -e
 
 BUILD_TYPE="Release"
 CLEAN=false
+CLEAN_APP=false
 
 while [[ "$#" -gt 0 ]]; do
     case $1 in
         --clean) CLEAN=true ;;
+        --clean-app) CLEAN_APP=true ;;
         --debug) BUILD_TYPE="Debug" ;;
         *) echo "Unknown parameter passed: $1"; exit 1 ;;
-    endick
+    esac
     shift
 done
 
 if [ "$CLEAN" = true ] && [ -d "build" ]; then
-    echo "Cleaning build directory..."
+    echo "Cleaning build directory completely..."
     rm -rf build
 fi
 
@@ -27,6 +29,11 @@ fi
 
 echo "Configuring CMake..."
 cmake $CMAKE_ARGS
+
+if [ "$CLEAN_APP" = true ]; then
+    echo "Cleaning application targets (ChessEngine & ChessEngineTests)..."
+    cmake --build build --config $BUILD_TYPE --target clean
+fi
 
 echo "Building ChessEngine ($BUILD_TYPE)..."
 cmake --build build --config $BUILD_TYPE

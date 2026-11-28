@@ -23,6 +23,13 @@ Currently, this repository serves as a playground and learning environment for e
 
 ---
 
+## Build Optimizations
+
+- **`FETCHCONTENT_FULLY_DISCONNECTED`**: Automatically enabled when external dependencies are already populated in `_deps`, avoiding unnecessary network checks and re-configurations during CMake configure steps.
+- **`-CleanApp` (`build.ps1 -CleanApp`)**: Selectively cleans application object directories and executables (`ChessEngine` & `ChessEngineTests`) without triggering build system checks, re-downloads, or re-compilations of external dependencies (SFML & Catch2).
+
+---
+
 ## Build & Run Instructions
 
 **ChessEngine** uses **CMake** as its primary cross-platform build system.
@@ -36,12 +43,26 @@ Currently, this repository serves as a playground and learning environment for e
 
 2. **Build using PowerShell (Windows)**:
    ```powershell
+   # Standard build (incremental build of the application and dependencies)
    .\build.ps1
+
+   # Clean and rebuild only the application targets (ChessEngine & ChessEngineTests) without rebuilding SFML/Catch2 dependencies
+   .\build.ps1 -CleanApp
+
+   # Completely wipe the build directory and rebuild everything from scratch
+   .\build.ps1 -Clean
    ```
 
 3. **Build using Bash (Linux / macOS)**:
    ```bash
+   # Standard build
    ./build.sh
+
+   # Clean and rebuild only application targets
+   ./build.sh --clean-app
+
+   # Completely wipe build directory
+   ./build.sh --clean
    ```
 
 4. **Run Executable**:

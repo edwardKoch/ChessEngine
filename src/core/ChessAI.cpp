@@ -26,7 +26,7 @@ ChessAI::ChessAI(Colors colorIn, int depthIn)
       nodesSearched(0),
       aiPlayer(colorIn)
 {
-    srand(time(NULL));
+    srand(static_cast<unsigned int>(time(NULL)));
 }
 
     // Default Destructor
@@ -114,9 +114,9 @@ Move ChessAI::getBestMove(Board* boardIn, Colors color)
 
     // Return the Best move
     time(&stop);
-    int execution = difftime(stop, start);
-    int mins = execution / 60;
-    int secs = execution % 60;
+    double execution = difftime(stop, start);
+    int mins = static_cast<int>(execution) / 60;
+    int secs = static_cast<int>(execution) % 60;
 
     // Re-enable the Logger and print best move and PV information
     Logger::enable();
@@ -508,10 +508,10 @@ bool ChessAI::isEndgame(Board* board)
 // @return: Mobility score for the position
 int ChessAI::calculateMobilityScore(Board* board)
 {
-    int whiteMobility = board->getAllMoves(WHITE)->size();
-    int blackMobility = board->getAllMoves(BLACK)->size();
+    size_t whiteMobility = board->getAllMoves(WHITE)->size();
+    size_t blackMobility = board->getAllMoves(BLACK)->size();
 
-    return (whiteMobility - blackMobility) * MOBILITY_SCORE;
+    return static_cast<int>(whiteMobility - blackMobility) * MOBILITY_SCORE;
 }
 
 // @purpose: Calculate the Protection Score for a position

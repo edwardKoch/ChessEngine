@@ -22,8 +22,7 @@ public:
     // Default Constructor
     Piece(char idIn, Colors colorIn, Squares posIn);
 
-    // Default Destructor
-    ~Piece();
+    virtual ~Piece() = default;
 
     // @purpose: Get a character representation of this piece
     // @parameters: None

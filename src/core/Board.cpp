@@ -48,11 +48,25 @@ Board::Board(const char *fenString)
     calculateAllMoves(BLACK);
     // Recalculate White moves because initially, black moves were empty
     calculateAllMoves(WHITE);
+    processEndgame();
 }
 
 // Default Destructor
 Board::~Board()
 {
+    for (int i = 0; i < 64; ++i)
+    {
+        if (board[i] != nullptr)
+        {
+            delete board[i];
+            board[i] = nullptr;
+        }
+    }
+    if (charBoard != nullptr)
+    {
+        delete[] charBoard;
+        charBoard = nullptr;
+    }
 }
 
 // @purpose: Construct and initalize all pieces on the board

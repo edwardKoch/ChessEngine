@@ -121,7 +121,7 @@ TASK 3: Unit Testing Suite
 
 VERIFICATION STEPS:
 1. Compile the main engine:
-   powershell: `cmake -B build -S . ; cmake --build build --config Release`
+   powershell: `.\build.ps1 --CleanApp`
 2. Verify SFML GUI and CLI perft regression:
    `.\build\Release\ChessEngine.exe --perft 3` -> Must output all tests PASSED.
 3. Run Catch2 test executable:
@@ -196,7 +196,7 @@ ACTIONS:
        uint64_t zobristKey;
    };
    ```
-4. Verify compilation: `cmake --build build --config Release`.
+4. Verify compilation: `.\build.ps1 --CleanApp`.
 ```
 
 ##### Sub-Phase 2.2: Board Bitboard State & Square Attack Queries
@@ -357,7 +357,7 @@ Execute full verification suite to guarantee zero move generation regressions an
 
 VERIFICATION PROTOCOL (DETERMINISTIC):
 1. Build Target in Release:
-   `cmake --build build --config Release`
+   `.\build.ps1 --CleanApp`
 2. Run Unit Test Target:
    `.\build\Release\ChessEngineTests.exe`
    -> Must report 100% assertions passing.

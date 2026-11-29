@@ -18,6 +18,10 @@
 #include "core/Fen.h"
 #include "core/Move.h"
 
+#include "core/Bitboard.h"
+#include "core/Attacks.h"
+#include "core/MoveList.h"
+
 // Forward Declarations
 class Piece;
 
@@ -142,10 +146,23 @@ public:
     // @return: Enumeration of game ends
     GameResults checkEndgame();
 
-    // @purpose: Clones the current board state
+    // @purpose: Clones the current board state using FEN / state copy for thread isolation
     // @parameters: None
     // @return: A new board object representing the exact state
     Board *clone();
+    // Inline bitboard query helpers
+    inline Bitboard getOccupied() const { return colorBB[WHITE] | colorBB[BLACK]; }
+    inline Bitboard getOccupied(Colors c) const { return colorBB[c]; }
+    PieceTypes getPieceTypeAt(Squares sq) const;
+    Colors getPieceColorAt(Squares sq) const;
+    char getPieceCharAt(Squares sq) const;
+    bool isSquareEmpty(Squares sq) const;
+
+    // Attack and check query declarations
+    bool isSquareAttacked(Squares sq, Colors byColor) const;
+    bool isInCheck(Colors color) const;
+    Squares getKingSquare(Colors color) const;
+
 
     // @purpose: Get the current Zobrist key of the board state
     // @return: 64-bit Zobrist key
@@ -194,6 +211,12 @@ private:
 
     // Holds all the possible moves for a given color
     mvVector whiteMoves;
+    // Bitboard state representation
+    Bitboard pieceBB[NUM_PIECES]; // PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING
+    Bitboard colorBB[2];          // WHITE, BLACK
+    std::vector<StateInfo> stateHistory;
+    StateInfo currentState;
+
     mvVector blackMoves;
 
     // Holds all the squares that a given color is protecting

@@ -29,9 +29,9 @@ public:
 };
 
 struct StateInfo {
-    uint8_t castlingRights;
-    Squares epSquare;
-    int fiftyMoveRule;
+    uint8_t castlingRights;      // Bits: 1=WK, 2=WQ, 4=BK, 8=BQ
+    Squares epSquare;            // INVALID if none
+    int fiftyMoveRule;           // Halfmove clock
+    PieceTypes capturedPiece;    // NUM_PIECES if none
     uint64_t zobristKey;
-    PieceTypes capturedPiece;
 };

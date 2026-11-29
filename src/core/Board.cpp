@@ -224,7 +224,7 @@ char Board::getPieceCharAt(Squares sq) const {
         case KING: c = 'k'; break;
         default: break;
     }
-    return (color == WHITE) ? toupper(c) : c;
+    return static_cast<char>((color == WHITE) ? toupper(c) : c);
 }
 
 bool Board::isSquareEmpty(Squares sq) const {

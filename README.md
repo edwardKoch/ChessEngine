@@ -93,22 +93,22 @@ ChessEngine supports both graphical and command-line interfaces for playing game
   .\build\Release\ChessEngine.exe --fen "8/2p5/3p3r/KP6/5p1k/8/4P1P1/R7 b - - 3 2" 3
   ```
 
-### Baseline Perft Benchmarks (Release Build)
+### Current Perft Benchmarks (Release Build)
 
-To track performance improvements across future optimizations (e.g., transposition tables, move ordering, bitboards), the baseline perft benchmark scores (running up to depth 4 across all 6 standard positions plus depth 5 for position 1 and 3) are recorded below:
+To track performance improvements across optimizations (bitboard board representation, bitboard `makeMove`/`undoMove`), the current perft benchmark scores (running up to depth 4 across all 6 standard positions) are recorded below:
 
-| Position | FEN / Description | Depth 1 | Depth 2 | Depth 3 | Depth 4 | Depth 5 |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **1** | Starting Position | 20 (0.0s) | 400 (0.003s) | 8,902 (0.079s) | 197,281 (1.806s) | 4,865,609 (64.1s) |
-| **2** | Kiwipete Position | 48 (0.0s) | 2,039 (0.029s) | 97,862 (1.395s) | 4,085,603 (58.948s) | *Skipped (>10M)* |
-| **3** | Endgame Position | 14 (0.0s) | 191 (0.001s) | 2,812 (0.015s) | 43,238 (0.253s) | 674,624 (4.94s) |
-| **4** | Position 4 (Complex) | 6 (0.0s) | 264 (0.003s) | 9,467 (0.134s) | 422,333 (6.063s) | *Skipped (>10M)* |
-| **5** | Position 5 (Check/Pin) | 44 (0.0s) | 1,486 (0.019s) | 62,379 (0.810s) | 2,103,487 (27.650s) | *Skipped (>10M)* |
-| **6** | Position 6 (Middlegame) | 46 (0.0s) | 2,079 (0.030s) | 89,890 (1.262s) | 3,894,594 (54.883s) | *Skipped (>10M)* |
+| Position | FEN / Description | Depth 1 | Depth 2 | Depth 3 | Depth 4 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **1** | Starting Position | 20 (0.000s) | 400 (0.000s) | 8,902 (0.005s) | 197,281 (0.122s) |
+| **2** | Kiwipete Position | 48 (0.000s) | 2,039 (0.001s) | 97,862 (0.048s) | 4,085,603 (2.115s) |
+| **3** | Endgame Position | 14 (0.000s) | 191 (0.000s) | 2,812 (0.001s) | 43,238 (0.027s) |
+| **4** | Position 4 (Complex) | 6 (0.000s) | 264 (0.000s) | 9,467 (0.004s) | 422,333 (0.220s) |
+| **5** | Position 5 (Check/Pin) | 44 (0.000s) | 1,486 (0.000s) | 62,379 (0.031s) | 2,103,487 (1.099s) |
+| **6** | Position 6 (Middlegame) | 46 (0.000s) | 2,079 (0.001s) | 89,890 (0.045s) | 3,894,594 (1.989s) |
 
 * **Total Nodes Searched (Depth 4 Gold Standard Suite)**: `11,024,485` nodes
-* **Total Benchmark Time**: `153.383` seconds
-* **Average Speed**: `71,875` nodes per second (NPS)
+* **Total Benchmark Time**: `5.708` seconds *(down from `153.383`s baseline)*
+* **Average Speed**: `1,931,409` nodes per second (NPS) *(up from `71,875` NPS baseline)*
 
 
 ---

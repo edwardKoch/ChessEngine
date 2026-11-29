@@ -701,7 +701,8 @@ const char *Board::getPiecePlacement()
         }
 
         // Count the number of consecutive empty squares
-        if (board[square] == 0)
+        char pc = getPieceCharAt((Squares)square);
+        if (pc == '-')
         {
             emptySquares++;
 
@@ -712,16 +713,16 @@ const char *Board::getPiecePlacement()
             }
         }
         // If a piece is found after a number of empty squares
-        else if (board[square] != 0 && emptySquares > 0)
+        else if (emptySquares > 0)
         {
             appendEmptySquares(emptySquares);
         }
 
         // If a piece is found
-        if (board[square] != 0)
+        if (pc != '-')
         {
             // Place the piece (as a char) into the FEN
-            piecePlacement[fenIndex++] = board[square]->getCharId();
+            piecePlacement[fenIndex++] = pc;
         }
     }
 
@@ -739,6 +740,12 @@ const char *Board::getPiecePlacement()
 // @return: const char* char representation
 const char *Board::getFenString()
 {
+    fen.kingCastleWhite = (currentState.castlingRights & 1) != 0;
+    fen.queenCastleWhite = (currentState.castlingRights & 2) != 0;
+    fen.kingCastleBlack = (currentState.castlingRights & 4) != 0;
+    fen.queenCastleBlack = (currentState.castlingRights & 8) != 0;
+    fen.enPassantTarget = currentState.epSquare;
+    fen.halfmoveClock = currentState.fiftyMoveRule;
     fen.constructFen(getPiecePlacement());
     return fen.fen;
 }
@@ -758,14 +765,7 @@ void Board::setCharBoard()
 {
     for (int square = A8; square <= H1; ++square)
     {
-        if (board[square] == 0)
-        {
-            charBoard[square] = '-';
-        }
-        else
-        {
-            charBoard[square] = board[square]->getCharId();
-        }
+        charBoard[square] = getPieceCharAt((Squares)square);
     }
 }
 
@@ -847,6 +847,7 @@ void Board::calculateAllMoves(Colors pieceColor)
 // @return: vector of all moves that the color can move to
 mvVector *Board::getAllMoves(Colors pieceColor)
 {
+    calculateAllMoves(pieceColor);
     if (pieceColor == WHITE)
     {
         return &whiteMoves;
@@ -880,63 +881,103 @@ sqVector *Board::getAllProtected(Colors pieceColor)
     }
 }
 
+static PieceTypes promoCharToType(char c)
+{
+    switch (tolower(c))
+    {
+        case 'q': return QUEEN;
+        case 'r': return ROOK;
+        case 'b': return BISHOP;
+        case 'n': return KNIGHT;
+        default:  return QUEEN;
+    }
+}
+
+static uint8_t getCastlingMask(Squares sq)
+{
+    static const uint8_t castlingMask[64] = {
+        7,  15, 15, 15, 3,  15, 15, 11, // A8..H8: A8&=~8(7), E8&=~12(3), H8&=~4(11)
+        15, 15, 15, 15, 15, 15, 15, 15,
+        15, 15, 15, 15, 15, 15, 15, 15,
+        15, 15, 15, 15, 15, 15, 15, 15,
+        15, 15, 15, 15, 15, 15, 15, 15,
+        15, 15, 15, 15, 15, 15, 15, 15,
+        15, 15, 15, 15, 15, 15, 15, 15,
+        13, 15, 15, 15, 12, 15, 15, 14  // A1..H1: A1&=~2(13), E1&=~3(12), H1&=~1(14)
+    };
+    return castlingMask[sq];
+}
+
 //@purpose: Moves a piece from one square to another
 // @parameters: Move object with all move information
 // @return: None
 void Board::makeMove(Move move)
 {
-    // Track the move history
-    move.oldFen = fen;
+    stateHistory.push_back(currentState);
+    moveHistory.push_back(move);
 
-    // If the end square is not empty, capture that piece
-    if (board[move.end] != 0)
+    Colors us = fen.activeColor;
+    Colors them = (us == WHITE) ? BLACK : WHITE;
+
+    PieceTypes pt = getPieceTypeAt(move.start);
+    PieceTypes captured = getPieceTypeAt(move.end);
+
+    currentState.capturedPiece = captured;
+    Squares oldEp = currentState.epSquare;
+    currentState.epSquare = INVALID;
+
+    Bitboard fromTo = (1ULL << move.start) | (1ULL << move.end);
+    pieceBB[pt] ^= fromTo;
+    colorBB[us] ^= fromTo;
+
+    if (captured != NUM_PIECES)
     {
-        move.pieceCaptured = board[move.end];
-        board[move.end] = 0;
-
-        // Reset the Halfmove Clock
-        fen.halfmoveClock = 0;
+        Bitboard capMask = (1ULL << move.end);
+        pieceBB[captured] ^= capMask;
+        colorBB[them] ^= capMask;
     }
 
     // Handle En Passant
-    checkEnPassant(&move);
-
-    // Handle Castling
-    checkCastling(&move);
-
-    // Move the piece
-    movePiece(move.start, move.end);
-
-    // Handle Pawn Promotion
-    if (move.targetPromotion != '\0')
+    if (pt == PAWN && move.end == oldEp)
     {
-        promotePawn(&move);
+        Squares epCapSq = (Squares)(us == WHITE ? move.end + 8 : move.end - 8);
+        Bitboard epMask = (1ULL << epCapSq);
+        pieceBB[PAWN] ^= epMask;
+        colorBB[them] ^= epMask;
     }
 
-    // Log the Move in the Move History
-    moveHistory.push_back(move);
+    // Handle Double Pawn Push
+    if (pt == PAWN && std::abs((int)move.start - (int)move.end) == 16)
+    {
+        currentState.epSquare = (Squares)(((int)move.start + (int)move.end) / 2);
+    }
 
-    // Update the Character Representation of the Board
+    // Handle Promotion
+    if (move.targetPromotion != '\0')
+    {
+        PieceTypes promoType = promoCharToType(move.targetPromotion);
+        Bitboard endMask = (1ULL << move.end);
+        pieceBB[PAWN] ^= endMask;
+        pieceBB[promoType] ^= endMask;
+    }
+
+    // Handle Castling
+    if (pt == KING && std::abs((int)move.start - (int)move.end) == 2)
+    {
+        Bitboard rookFromTo = 0ULL;
+        if (move.end == G1)      rookFromTo = (1ULL << H1) | (1ULL << F1);
+        else if (move.end == C1) rookFromTo = (1ULL << A1) | (1ULL << D1);
+        else if (move.end == G8) rookFromTo = (1ULL << H8) | (1ULL << F8);
+        else if (move.end == C8) rookFromTo = (1ULL << A8) | (1ULL << D8);
+        pieceBB[ROOK] ^= rookFromTo;
+        colorBB[us] ^= rookFromTo;
+    }
+
+    currentState.castlingRights &= getCastlingMask(move.start) & getCastlingMask(move.end);
+    currentState.fiftyMoveRule = (pt == PAWN || captured != NUM_PIECES) ? 0 : currentState.fiftyMoveRule + 1;
+
+    fen.activeColor = them;
     setCharBoard();
-
-    // Clear all Pins and Checks before re-calculating moves
-    clearAllConditions();
-    syncBitboardsFromBoard();
-
-    // Update the possible moves of the color that just moved
-    calculateAllMoves(fen.activeColor);
-
-    // Update which color's turn it is
-    fen.activeColor = Chess::enemy[fen.activeColor];
-
-    // Update the possible moves of the color who will now move
-    calculateAllMoves(fen.activeColor);
-
-    // Update the Fen
-    calculateFen();
-
-    // Check for the EndGame
-    processEndgame();
 }
 
 // @purpose: Un-makes the last move
@@ -944,67 +985,68 @@ void Board::makeMove(Move move)
 // @return: None
 void Board::undoMove()
 {
-    // Check if there are no moves to undo
-    if (moveHistory.empty())
+    if (moveHistory.empty() || stateHistory.empty())
     {
         return;
     }
-    // Get the last move
-    Move lastMove = moveHistory.back();
+
+    Move move = moveHistory.back();
     moveHistory.pop_back();
 
-    // Undo a Pawn Promotion
-    if (lastMove.piecePromoted != 0)
-    {
-        // Delete the new piece
-        delete board[lastMove.end];
-        lastMove.piecePromoted = 0;
+    Colors them = fen.activeColor;
+    Colors us = (them == WHITE) ? BLACK : WHITE;
+    fen.activeColor = us;
 
-        // Restore the Pawn - in the final rank
-        board[lastMove.end] = lastMove.pieceMoved;
+    StateInfo prevState = stateHistory.back();
+    stateHistory.pop_back();
+
+    // Reverse Promotion
+    if (move.targetPromotion != '\0')
+    {
+        PieceTypes promoType = promoCharToType(move.targetPromotion);
+        Bitboard endMask = (1ULL << move.end);
+        pieceBB[promoType] ^= endMask;
+        pieceBB[PAWN] ^= endMask;
     }
 
-    // Move the piece back to its starting square
-    movePiece(lastMove.end, lastMove.start);
+    PieceTypes pt = getPieceTypeAt(move.end);
 
-    // Restore a captured Piece
-    if (lastMove.pieceCaptured != 0)
+    // Reverse Castling
+    if (pt == KING && std::abs((int)move.start - (int)move.end) == 2)
     {
-        board[lastMove.pieceCaptured->getPos()] = lastMove.pieceCaptured;
+        Bitboard rookFromTo = 0ULL;
+        if (move.end == G1)      rookFromTo = (1ULL << H1) | (1ULL << F1);
+        else if (move.end == C1) rookFromTo = (1ULL << A1) | (1ULL << D1);
+        else if (move.end == G8) rookFromTo = (1ULL << H8) | (1ULL << F8);
+        else if (move.end == C8) rookFromTo = (1ULL << A8) | (1ULL << D8);
+        pieceBB[ROOK] ^= rookFromTo;
+        colorBB[us] ^= rookFromTo;
     }
 
-    // Restore Castling
-    if (lastMove.pieceCastled != 0)
-    {
-        // Clear the space where the Rook moved to
-        board[lastMove.pieceCastled->getPos()] = 0;
-        // Restore the position of the Rook
-        lastMove.pieceCastled->makeMove(lastMove.castledFrom);
-        board[lastMove.castledFrom] = lastMove.pieceCastled;
+    // Reverse piece movement
+    Bitboard fromTo = (1ULL << move.start) | (1ULL << move.end);
+    pieceBB[pt] ^= fromTo;
+    colorBB[us] ^= fromTo;
 
-        // Restore the 'hasMoved' flags that are used in calculating Castling rights
-        lastMove.pieceMoved->setHasMoved(false);
-        lastMove.pieceCastled->setHasMoved(false);
+    // Reverse capture
+    if (currentState.capturedPiece != NUM_PIECES)
+    {
+        Bitboard capMask = (1ULL << move.end);
+        pieceBB[currentState.capturedPiece] ^= capMask;
+        colorBB[them] ^= capMask;
     }
 
-    // Retore the Fen
-    fen = lastMove.oldFen;
+    // Reverse En Passant
+    if (pt == PAWN && move.end == prevState.epSquare)
+    {
+        Squares epCapSq = (Squares)(us == WHITE ? move.end + 8 : move.end - 8);
+        Bitboard epMask = (1ULL << epCapSq);
+        pieceBB[PAWN] ^= epMask;
+        colorBB[them] ^= epMask;
+    }
 
-    // Update the Character Representation of the Board
+    currentState = prevState;
     setCharBoard();
-
-    // Clear all Pins and Checks before re-calculating moves
-    clearAllConditions();
-    syncBitboardsFromBoard();
-
-    // Recalculate the Enemies moves
-    calculateAllMoves(Chess::enemy[fen.activeColor]);
-
-    // Recalculate the colors moves who undid their turn
-    calculateAllMoves(fen.activeColor);
-
-    // Check for the EndGame
-    processEndgame();
 }
 
 // @purpose: Checks for an ending condition
@@ -1013,7 +1055,6 @@ void Board::undoMove()
 GameResults Board::checkEndgame()
 {
     mvVector *moves = getAllMoves(fen.activeColor);
-    std::vector<sqVector> *checkPaths = getCheckPaths(fen.activeColor);
 
     // Check if there are no legal moves
     if (moves->empty())

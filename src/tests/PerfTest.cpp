@@ -64,13 +64,6 @@ void PerfTest::runAllPerft(int maxDepth)
     {
         for (int depth = 0; depth < effectiveMaxDepth; ++depth)
         {
-            if (results[position][depth] > 10000000)
-            {
-                Logger::enable();
-                Logger::log("Position %i at depth %i is too long (>10M nodes)\n", position + 1, depth + 1);
-                Logger::restore();
-                continue;
-            }
             Logger::disable();
 
             // Time the execution with high_resolution_clock

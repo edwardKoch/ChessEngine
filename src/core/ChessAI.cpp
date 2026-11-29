@@ -353,6 +353,7 @@ int ChessAI::miniMax(Board* board, int depth, int alpha, int beta, Colors color)
 // @return: None
 void ChessAI::moveOrdering(Board* board, mvVector* moves)
 {
+    (void)board;
     if (moves->empty()) return;
 
     Colors activeColor = moves->front().pieceMoved->getColor();
@@ -519,6 +520,7 @@ int ChessAI::calculateMobilityScore(Board* board)
 // @return: Protection score for the position
 int ChessAI::calculateProtectionScore(Board* board)
 {
+    (void)board;
     // TODO - Check for friendly pieces in the move list
     return 0;
 }

@@ -32,6 +32,8 @@ Rook::~Rook()
 // @return: None
 void Rook::calculateMoves(Board* board, Colors turn)
 {
+    (void)board;
+    (void)turn;
     // Clear the current move vector
     moves.clear();
     moves.reserve(16);

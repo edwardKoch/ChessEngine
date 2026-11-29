@@ -260,18 +260,23 @@ const char *Board::getPiecePlacement()
     int emptySquares = 0;
     int fenIndex = 0;
 
+    auto appendEmptySquares = [&](int &count) {
+        if (count > 0)
+        {
+            if (count >= 1 && count <= 8)
+            {
+                piecePlacement[fenIndex++] = static_cast<char>('0' + count);
+            }
+            count = 0;
+        }
+    };
+
     for (int square = A8; square <= H1; ++square)
     {
         // Place the '/' at the end of each rank
         if (square >= A8 && square % Chess::NumRanks == 0)
         {
-            if (emptySquares > 0)
-            {
-                // Place the number of empty squares (as a char) into the FEN
-                piecePlacement[fenIndex++] = emptySquares + 48;
-                // Reset the number of empty squares
-                emptySquares = 0;
-            }
+            appendEmptySquares(emptySquares);
             piecePlacement[fenIndex++] = '/';
         }
 
@@ -283,19 +288,13 @@ const char *Board::getPiecePlacement()
             // Handle the final character
             if (square == H1)
             {
-                // Place the number of empty squares (as a char) into the FEN
-                piecePlacement[fenIndex++] = emptySquares + 48;
-                // Reset the number of empty squares
-                emptySquares = 0;
+                appendEmptySquares(emptySquares);
             }
         }
         // If a piece is found after a number of empty squares
         else if (board[square] != 0 && emptySquares > 0)
         {
-            // Place the number of empty squares (as a char) into the FEN
-            piecePlacement[fenIndex++] = emptySquares + 48;
-            // Reset the number of empty squares
-            emptySquares = 0;
+            appendEmptySquares(emptySquares);
         }
 
         // If a piece is found

@@ -31,6 +31,8 @@ Pawn::~Pawn()
 // @return: None
 void Pawn::calculateMoves(Board* board, Colors turn)
 {
+    (void)board;
+    (void)turn;
     // Clear all possible moves
     moves.clear();
     moves.reserve(4);
@@ -176,6 +178,7 @@ void Pawn::calculateMoves(Board* board, Colors turn)
 // @return: None
 bool Pawn::safeEnPassant(int end, Board* board)
 {
+    (void)end;
     // En Passant captures can potentially cause check to occur
     // as current move generation for the enemy sliding piece would
     // not catch a K-Pp-r pin, if P took p en Passant
@@ -215,12 +218,12 @@ bool Pawn::safeEnPassant(int end, Board* board)
                 // Check if there are any pieces to the left of the pawn that would block check
                 for (int j = position - 1; j > king->getPos(); --j)
                 {
-                    Piece* piece = board->getPieceAt((Squares)j);
-                    if (piece == 0) continue;
+                    Piece* blockPiece = board->getPieceAt((Squares)j);
+                    if (blockPiece == 0) continue;
 
                     // Skip the  En Passant Pawn
-                    if (piece->getType() == PAWN && 
-                        piece->getColor() != color && 
+                    if (blockPiece->getType() == PAWN && 
+                        blockPiece->getColor() != color && 
                         j == position - 1 &&
                         abs(board->getFen()->enPassantTarget - j) == Chess::NumFiles)
                     {
@@ -269,12 +272,12 @@ bool Pawn::safeEnPassant(int end, Board* board)
                 // Check if there are any pieces to the right of the pawn that would block check
                 for (int j = position + 1; j < king->getPos(); ++j)
                 {
-                    Piece* piece = board->getPieceAt((Squares)j);
-                    if (piece == 0) continue;
+                    Piece* blockPiece = board->getPieceAt((Squares)j);
+                    if (blockPiece == 0) continue;
 
                     // Skip the  En Passant Pawn
-                    if (piece->getType() == PAWN && 
-                        piece->getColor() != color && 
+                    if (blockPiece->getType() == PAWN && 
+                        blockPiece->getColor() != color && 
                         j == position + 1 &&
                         abs(board->getFen()->enPassantTarget - j) == Chess::NumFiles)
                     {
@@ -320,7 +323,7 @@ void Pawn::addPawnMoves(int end)
             char option = promotionTargets[i];
             if (color == BLACK)
             {
-                option = tolower(option);
+                option = static_cast<char>(tolower(option));
             }
 
             Move move;

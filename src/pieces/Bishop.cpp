@@ -31,6 +31,8 @@ Bishop::~Bishop()
 // @return: None
 void Bishop::calculateMoves(Board* board, Colors turn)
 {
+    (void)board;
+    (void)turn;
     // Clear the current move vector
     moves.clear();
     moves.reserve(16);

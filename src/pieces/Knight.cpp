@@ -31,6 +31,8 @@ Knight::~Knight()
 // @return: None
 void Knight::calculateMoves(Board* board, Colors turn)
 {
+    (void)board;
+    (void)turn;
     // Clear all possible moves
     moves.clear();
     moves.reserve(8);

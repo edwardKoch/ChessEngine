@@ -214,8 +214,8 @@ const char* Fen::constructFen(const char* pieces)
     }
     else
     {
-        fen[++fenIndex] = tolower(Chess::SquareChars[enPassantTarget][0]);
-        fen[++fenIndex] = tolower(Chess::SquareChars[enPassantTarget][1]);
+        fen[++fenIndex] = static_cast<char>(tolower(Chess::SquareChars[enPassantTarget][0]));
+        fen[++fenIndex] = static_cast<char>(tolower(Chess::SquareChars[enPassantTarget][1]));
     }
     fen[++fenIndex] = ' ';
 
@@ -229,27 +229,27 @@ const char* Fen::constructFen(const char* pieces)
         int tmpNum = halfmoveClock;
         if (tmpNum > 1000)
         {
-            fen[++fenIndex] = (tmpNum / 1000) + 48;
+            fen[++fenIndex] = static_cast<char>((tmpNum / 1000) + 48);
             tmpNum = tmpNum % 1000;
         }
         if (tmpNum > 100)
         {
-            fen[++fenIndex] = (tmpNum / 100) + 48;
+            fen[++fenIndex] = static_cast<char>((tmpNum / 100) + 48);
             tmpNum = tmpNum % 100;
         }
         if (tmpNum > 10)
         {
-            fen[++fenIndex] = (tmpNum / 10) + 48;
+            fen[++fenIndex] = static_cast<char>((tmpNum / 10) + 48);
             tmpNum = tmpNum % 10;
         }
         if (tmpNum > 0)
         {
-            fen[++fenIndex] = (tmpNum / 1) + 48;
+            fen[++fenIndex] = static_cast<char>((tmpNum / 1) + 48);
             tmpNum = tmpNum % 1;
         }
         if (tmpNum == 0 && halfmoveClock == 0)
         {
-            fen[++fenIndex] = (tmpNum)+48;
+            fen[++fenIndex] = static_cast<char>(tmpNum + 48);
         }
     }
     fen[++fenIndex] = ' ';
@@ -264,27 +264,27 @@ const char* Fen::constructFen(const char* pieces)
         int tmpNum = fullmoveNumber;
         if (tmpNum > 1000)
         {
-            fen[++fenIndex] = (tmpNum / 1000) + 48;
+            fen[++fenIndex] = static_cast<char>((tmpNum / 1000) + 48);
             tmpNum = tmpNum % 1000;
         }
         if (tmpNum > 100)
         {
-            fen[++fenIndex] = (tmpNum / 100) + 48;
+            fen[++fenIndex] = static_cast<char>((tmpNum / 100) + 48);
             tmpNum = tmpNum % 100;
         }
         if (tmpNum > 10)
         {
-            fen[++fenIndex] = (tmpNum / 10) + 48;
+            fen[++fenIndex] = static_cast<char>((tmpNum / 10) + 48);
             tmpNum = tmpNum % 10;
         }
         if (tmpNum > 0)
         {
-            fen[++fenIndex] = (tmpNum / 1) + 48;
+            fen[++fenIndex] = static_cast<char>((tmpNum / 1) + 48);
             tmpNum = tmpNum % 1;
         }
         if (tmpNum == 0)
         {
-            fen[++fenIndex] = (tmpNum) + 48;
+            fen[++fenIndex] = static_cast<char>(tmpNum + 48);
         }
     }
     
@@ -303,8 +303,8 @@ const char* Fen::constructFen(const char* pieces)
 void Fen::parseEnPassant(char file, char rank)
 {
     char sq[2] = { 0 };
-    sq[0] = toupper(file);
-    sq[1] = toupper(rank);
+    sq[0] = static_cast<char>(toupper(file));
+    sq[1] = static_cast<char>(toupper(rank));
 
     const char* sqChar = &sq[0];
 

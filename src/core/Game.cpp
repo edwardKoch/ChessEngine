@@ -146,7 +146,8 @@ bool Game::getSettings()
         MODE_SELECT,
         COLOR_SELECT
     };
-    Menus menuMode = MODE_SELECT;
+    (void)MODE_SELECT;
+    (void)COLOR_SELECT;
 
     sf::RenderWindow* window = drawer->getWindow();
 
@@ -467,6 +468,7 @@ void Game::selectPieceAt(Squares sq)
 // @return: None
 void Game::processRightClick(sf::Event event)
 {
+    (void)event;
     // Undo 2 Moves so that it is the Humans Turn again
     board->undoMove();
     board->undoMove();
@@ -498,7 +500,7 @@ void Game::makeMove(Piece* piece, Squares square)
     else if (piece->getCharId() == 'p' &&
         square >= A1 && square <= H1)
     {
-        pawnPromotion = tolower(drawer->getPawnPromotionOption(board->fen.activeColor));
+        pawnPromotion = static_cast<char>(tolower(drawer->getPawnPromotionOption(board->fen.activeColor)));
     }  
 
     // Find the Move in the Move vector

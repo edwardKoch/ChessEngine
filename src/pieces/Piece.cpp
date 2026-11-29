@@ -26,11 +26,11 @@ Piece::Piece(char idIn, Colors colorIn, Squares posIn)
 {
     if (color == WHITE)
     {
-        charId = toupper(idIn);
+        charId = static_cast<char>(toupper(idIn));
     }
     else
     {
-        charId = tolower(idIn);
+        charId = static_cast<char>(tolower(idIn));
     }
 }
 

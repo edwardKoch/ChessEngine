@@ -19,12 +19,12 @@
 ChessGraphics::ChessGraphics()
     : windowSize(800),
       squareSize((float)windowSize / Chess::NumFiles),
-      titleFontSize(squareSize / 3),
-      wordFontSize(squareSize / 4),
+      titleFontSize(static_cast<int>(squareSize / 3)),
+      wordFontSize(static_cast<int>(squareSize / 4)),
       window(0)
 {
-    titleFontSize = squareSize / 3;
-    wordFontSize = squareSize / 4;
+    titleFontSize = static_cast<int>(squareSize / 3);
+    wordFontSize = static_cast<int>(squareSize / 4);
 
     window = new sf::RenderWindow(sf::VideoMode(windowSize, windowSize), "Chess");
     if (!font.loadFromFile("resources/arial.ttf"))
@@ -47,8 +47,8 @@ ChessGraphics::~ChessGraphics()
 // @return: Chess Square
 Squares ChessGraphics::mouseToSquare(sf::Event event)
 {
-    int row = event.mouseButton.y / squareSize;
-    int col = event.mouseButton.x / squareSize;
+    int row = static_cast<int>(event.mouseButton.y / squareSize);
+    int col = static_cast<int>(event.mouseButton.x / squareSize);
 
     int square = row * Chess::NumFiles + col;
 
@@ -209,8 +209,8 @@ void ChessGraphics::drawMarkings()
     }
 
     // reset positions
-    xPos = -fontSize;
-    yPos = windowSize - fontSize;
+    xPos = -static_cast<float>(fontSize);
+    yPos = static_cast<float>(windowSize - fontSize);
 
     for (int i = 0; i < Chess::NumFiles; ++i)
     {
@@ -347,8 +347,6 @@ void ChessGraphics::drawHighlights(Board* board, Piece* currentPiece)
     // Draw all current moves
     if (!moves->empty())
     {
-        int highlightIndex = 0;
-
         sf::Color emptySquare = sf::Color(50, 180, 225);
         sf::Color takenSquare = sf::Color(255, 50, 50);
 
@@ -490,8 +488,8 @@ void ChessGraphics::drawMainMenu()
     // Draw Title
     sf::String titleStr = "Chess!";
     sf::Text title("Chess!", font, titleFontSize);
-    xPos = (windowSize/2) - ((titleStr.getSize() / 2.0) * title.getCharacterSize())/2;
-    yPos = squareSize * 2;
+    xPos = (static_cast<float>(windowSize) / 2.0f) - ((titleStr.getSize() / 2.0f) * title.getCharacterSize()) / 2.0f;
+    yPos = squareSize * 2.0f;
     title.setPosition(xPos, yPos);
     window->draw(title);
 
@@ -499,28 +497,28 @@ void ChessGraphics::drawMainMenu()
 
     sf::String pvpStr = "Human vs Human";
     sf::Text pvp(pvpStr, font, wordFontSize);
-    xPos = (windowSize / 2) - ((pvpStr.getSize() / 2.0) * pvp.getCharacterSize()) / 2;
-    yPos += squareSize + squareSize / 3;
+    xPos = (static_cast<float>(windowSize) / 2.0f) - ((pvpStr.getSize() / 2.0f) * pvp.getCharacterSize()) / 2.0f;
+    yPos += squareSize + squareSize / 3.0f;
     pvp.setPosition(xPos, yPos);
     window->draw(pvp);
 
     sf::String pvcStr = "Human vs Computer";
     sf::Text pvc(pvcStr, font, wordFontSize);
-    xPos = (windowSize / 2) - ((pvcStr.getSize() / 2.0) * pvc.getCharacterSize()) / 2;
+    xPos = (static_cast<float>(windowSize) / 2.0f) - ((pvcStr.getSize() / 2.0f) * pvc.getCharacterSize()) / 2.0f;
     yPos += squareSize;
     pvc.setPosition(xPos, yPos);
     window->draw(pvc);
 
     sf::String cvcStr = "Computer vs Computer";
     sf::Text cvc(cvcStr, font, wordFontSize);
-    xPos = (windowSize / 2) - ((cvcStr.getSize() / 2.0) * cvc.getCharacterSize()) / 2;
+    xPos = (static_cast<float>(windowSize) / 2.0f) - ((cvcStr.getSize() / 2.0f) * cvc.getCharacterSize()) / 2.0f;
     yPos += squareSize;
     cvc.setPosition(xPos, yPos);
     window->draw(cvc);
 
     sf::String testStr = "Run Perft Tests (Console)";
     sf::Text test(testStr, font, wordFontSize);
-    xPos = (windowSize / 2) - ((testStr.getSize() / 2.0) * test.getCharacterSize()) / 2;
+    xPos = (static_cast<float>(windowSize) / 2.0f) - ((testStr.getSize() / 2.0f) * test.getCharacterSize()) / 2.0f;
     yPos += squareSize;
     test.setPosition(xPos, yPos);
     window->draw(test);
@@ -541,15 +539,15 @@ void ChessGraphics::drawPvcMenu(Colors human, int depth)
 
     // Draw Title
     sf::Text title("Human Color", font, titleFontSize);
-    xPos = squareSize * 3;// +(float)title.getCharacterSize();
-    yPos = squareSize * 2;
+    xPos = squareSize * 3.0f;
+    yPos = squareSize * 2.0f;
     title.setPosition(xPos, yPos);
     window->draw(title);
 
     // Draw Color Choice
     sf::Text white("White", font, wordFontSize);
-    xPos = squareSize * 3;
-    yPos += squareSize + squareSize / 3;
+    xPos = squareSize * 3.0f;
+    yPos += squareSize + squareSize / 3.0f;
     white.setPosition(xPos, yPos);
     if (human == WHITE)
     {
@@ -559,7 +557,7 @@ void ChessGraphics::drawPvcMenu(Colors human, int depth)
     window->draw(white);
 
     sf::Text black("Black", font, wordFontSize);
-    xPos = squareSize * 4 + (float)black.getCharacterSize();
+    xPos = squareSize * 4.0f + static_cast<float>(black.getCharacterSize());
     yPos = yPos;
     black.setPosition(xPos, yPos);
     if (human == BLACK)
@@ -570,30 +568,30 @@ void ChessGraphics::drawPvcMenu(Colors human, int depth)
     window->draw(black);
 
     sf::Text aiStrength("AI Strength", font, wordFontSize);
-    xPos = squareSize * 3.5;
+    xPos = squareSize * 3.5f;
     yPos += squareSize;
     aiStrength.setPosition(xPos, yPos);
     window->draw(aiStrength);
 
-    xPos = squareSize/2;
-    yPos += squareSize ;
+    xPos = squareSize / 2.0f;
+    yPos += squareSize;
     // Draw AI Strength Options
     for (int i = 1; i < 7; ++i)
     {
-        char strenChar = '0' + i;
-        sf::Text aiStrength(strenChar, font, wordFontSize);
+        char strenChar = static_cast<char>('0' + i);
+        sf::Text strengthText(strenChar, font, wordFontSize);
         xPos += squareSize;
         if (i == depth)
         {
-            aiStrength.setOutlineColor(sf::Color::Cyan);
-            aiStrength.setOutlineThickness(4);
+            strengthText.setOutlineColor(sf::Color::Cyan);
+            strengthText.setOutlineThickness(4);
         }
-        aiStrength.setPosition(xPos, yPos);
-        window->draw(aiStrength);
+        strengthText.setPosition(xPos, yPos);
+        window->draw(strengthText);
     }
 
     sf::Text start("START", font, wordFontSize);
-    xPos = squareSize * 3.6;
+    xPos = squareSize * 3.6f;
     yPos += squareSize;
     start.setPosition(xPos, yPos);
     window->draw(start);
@@ -609,60 +607,60 @@ void ChessGraphics::drawCvcMenu(int whiteDepth, int blackDepth)
     window->clear();
     //drawBoard(); // DEBUG
 
-    float xPos = 0;
-    float yPos = 0;
+    float xPos = 0.0f;
+    float yPos = 0.0f;
 
     // White AI Strength Options
     sf::Text whiteAi("White Strength", font, wordFontSize);
-    xPos = squareSize * 3.3;
-    yPos += squareSize + squareSize/3;
+    xPos = squareSize * 3.3f;
+    yPos += squareSize + squareSize / 3.0f;
     whiteAi.setPosition(xPos, yPos);
     window->draw(whiteAi);
 
-    xPos = squareSize / 2;
+    xPos = squareSize / 2.0f;
     yPos += squareSize;
     // Draw White AI Strength Options
     for (int i = 1; i < 7; ++i)
     {
-        char strenChar = '0' + i;
-        sf::Text aiStrength(strenChar, font, wordFontSize);
+        char strenChar = static_cast<char>('0' + i);
+        sf::Text strengthText(strenChar, font, wordFontSize);
         xPos += squareSize;
         if (i == whiteDepth)
         {
-            aiStrength.setOutlineColor(sf::Color::Cyan);
-            aiStrength.setOutlineThickness(4);
+            strengthText.setOutlineColor(sf::Color::Cyan);
+            strengthText.setOutlineThickness(4);
         }
-        aiStrength.setPosition(xPos, yPos);
-        window->draw(aiStrength);
+        strengthText.setPosition(xPos, yPos);
+        window->draw(strengthText);
     }
 
     // Black AI Strength Options
     sf::Text blackAi("Black Strength", font, wordFontSize);
-    xPos = squareSize * 3.3;
+    xPos = squareSize * 3.3f;
     yPos += squareSize;
     blackAi.setPosition(xPos, yPos);
     window->draw(blackAi);
 
-    xPos = squareSize / 2;
+    xPos = squareSize / 2.0f;
     yPos += squareSize;
     // Draw Black AI Strength Options
     for (int i = 1; i < 7; ++i)
     {
-        char strenChar = '0' + i;
-        sf::Text aiStrength(strenChar, font, wordFontSize);
+        char strenChar = static_cast<char>('0' + i);
+        sf::Text strengthText(strenChar, font, wordFontSize);
         xPos += squareSize;
         if (i == blackDepth)
         {
-            aiStrength.setOutlineColor(sf::Color::Cyan);
-            aiStrength.setOutlineThickness(4);
+            strengthText.setOutlineColor(sf::Color::Cyan);
+            strengthText.setOutlineThickness(4);
         }
-        aiStrength.setPosition(xPos, yPos);
-        window->draw(aiStrength);
+        strengthText.setPosition(xPos, yPos);
+        window->draw(strengthText);
     }
 
     sf::Text start("START", font, wordFontSize);
-    xPos = squareSize * 3.6;
-    yPos += squareSize * 2;
+    xPos = squareSize * 3.6f;
+    yPos += squareSize * 2.0f;
     start.setPosition(xPos, yPos);
     window->draw(start);
 

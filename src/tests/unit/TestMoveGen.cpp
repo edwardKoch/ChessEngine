@@ -4,19 +4,46 @@
 
 TEST_CASE("Move Generation Edge Cases", "[movegen]") {
     SECTION("En-passant capture removes enemy pawn") {
-        // Setup a position where white can play en-passant
-        // e.g., after 1. e4 a6 2. e5 d5
+        // Setup a position where white can play en-passant (e5xd6)
         Board board("rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3");
-        // Check that e5d6 is a valid move or generated in white moves
-        board.calculateAllMoves(WHITE);
-        // Verify board has e5 pawn and d5 pawn
-        REQUIRE(board.getCharBoard()[E5] == 'P');
-        REQUIRE(board.getCharBoard()[D5] == 'p');
+        mvVector* moves = board.getAllMoves(WHITE);
+        REQUIRE(moves != nullptr);
+
+        Move epMove;
+        bool foundEp = false;
+        for (const Move& m : *moves) {
+            if (m.start == E5 && m.end == D6) {
+                epMove = m;
+                foundEp = true;
+                break;
+            }
+        }
+
+        REQUIRE(foundEp);
+        board.makeMove(epMove);
+        REQUIRE(board.getCharBoard()[D5] == '-');
+        REQUIRE(board.getCharBoard()[D6] == 'P');
     }
 
-    SECTION("Castling restrictions when king in check") {
-        // King in check should not be able to castle
-        Board board("r3k2r/8/8/8/8/8/8/R3K2R w Kkq - 0 1");
-        REQUIRE(board.getGameStatus() == IN_PROGRESS);
+    SECTION("Castling blocked when king is in check") {
+        // White king on E1 in check from Black rook on E2
+        Board board("4k3/8/8/8/8/8/4r3/R3K2R w KQ - 0 1");
+        mvVector* moves = board.getAllMoves(WHITE);
+        REQUIRE(moves != nullptr);
+
+        for (const Move& m : *moves) {
+            REQUIRE_FALSE((m.start == E1 && (m.end == G1 || m.end == C1)));
+        }
+    }
+
+    SECTION("Pinned piece cannot move off pin line") {
+        // White rook on E2 pinned to White king on E1 by Black rook on E4
+        Board board("4k3/8/8/8/4r3/8/4R3/4K3 w - - 0 1");
+        mvVector* moves = board.getAllMoves(WHITE);
+        REQUIRE(moves != nullptr);
+
+        for (const Move& m : *moves) {
+            REQUIRE_FALSE((m.start == E2 && (m.end == D2 || m.end == F2)));
+        }
     }
 }

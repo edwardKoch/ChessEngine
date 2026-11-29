@@ -159,125 +159,301 @@ VERIFICATION STEPS:
    `.\build\Release\ChessEngineTests.exe` -> Must report 100% assertions passing.
 ```
 
-### Level 2: Bitboard Engine Core Refactoring (Memory & CPU Optimization)
+### Level 2: Bitboard Engine Core Refactoring & Sub-Phase Integration Roadmap
 
-#### Roadmap: Current State -> Target State
-1. **Bitboard Representation**:
-   - Replace 8x8 `Piece*` array board representation with 64-bit Bitboards (`uint64_t`).
-   - Maintain 12 piece bitboards (`WhitePawns`, `WhiteKnights`, ..., `BlackKing`) plus 3 occupancy bitboards (`WhitePieces`, `BlackPieces`, `AllPieces`).
-2. **Fast Move Generation**:
-   - Implement bitwise attack generation for non-sliding pieces (Pawns, Knights, Kings) using lookup tables.
-   - Implement Magic Bitboards (or Hyperbola Quintessence / PEXT) for sliding piece move generation (Bishops, Rooks, Queens).
-   - Replace dynamic `std::vector<Move>` with stack-allocated `MoveList` container (capacity ~256 moves with lightweight array indexing).
-3. **Copy-State Optimization (`makeMove` / `undoMove`)**:
-   - Implement stack-based `StateInfo` struct holding reversible board state (castling rights, en-passant square, halfmove clock, captured piece type, Zobrist key).
-   - Optimize `makeMove` and `unmakeMove` to update bitboards using XOR operations without copying full board objects.
+#### Diagnostic Post-Mortem: Why Level 2 Stalled & Architectural Remedy
+In the initial execution of Level 2, an AI agent successfully generated isolated bitboard primitive files (`src/core/Bitboard.h/.cpp`, `src/core/Attacks.h/.cpp`, and `src/core/MoveList.h`), but failed to tie them into `Board`, `Move`, `PerfTest`, `ChessAI`, or the GUI. 
+
+**Root Causes Identified:**
+1. **The Monolithic Refactor Trap**: Replacing polymorphic piece pointers (`Piece* board[64]`) with bitboards across the entire engine in a single step breaks compilation across 15+ files simultaneously. Less capable agents cannot resolve dozens of simultaneous compiler errors across disparate systems.
+2. **Coordinate & Indexing Ambiguity**: `plan.md` originally specified Little-Endian Rank-File (LERF, A1=0), whereas the existing codebase (`ChessTypes.h`, `Squares` enum, `Chess::SquareChars`, `fen.piecePlacement`, `ChessGraphics`, and `Attacks.cpp`) uses **Big-Endian Rank-File (BERF: A8 = 0, H8 = 7, A1 = 56, H1 = 63)**. This contradiction causes silent move generator failures and renders boards upside down.
+3. **Missing Adapter Bridge**: Agents had no staged migration path. Without an adapter bridging `Board::getAllMoves()` to the new `MoveList` bitboard generator, `PerfTest`, `ChessAI`, and `Game` could not run incrementally.
+
+**The Solution:**
+Level 2 is partitioned into **6 concrete, sequential Sub-Phases (2.1 through 2.6)** utilizing the **Adapter/Bridge Pattern**. Each sub-phase has standalone compilation and deterministic verification gates. An agent must complete each sub-phase in order before proceeding to the next.
 
 ---
 
-#### Detailed AI Execution Prompt for Level 2
+#### Coordinate System & Bitboard Conventions (MANDATORY)
 
+To prevent board inversion and align perfectly with `ChessTypes.h`, `Fen.cpp`, and `ChessGraphics.cpp`:
+* **Square Indexing**: Big-Endian Rank-File (BERF):
+  ```text
+    A8 = 0,  B8 = 1,  C8 = 2,  D8 = 3,  E8 = 4,  F8 = 5,  G8 = 6,  H8 = 7
+    A7 = 8,  B7 = 9,  C7 = 10, D7 = 11, E7 = 12, F7 = 13, G7 = 14, H7 = 15
+    ...
+    A1 = 56, B1 = 57, C1 = 58, D1 = 59, E1 = 60, F1 = 61, G1 = 62, H1 = 63
+  ```
+* **Bitboard Layout**: Bit `sq` is `(1ULL << sq)`.
+  - Square `A8 = 0` -> Bit 0 (`0x0000000000000001ULL`)
+  - Square `H8 = 7` -> Bit 7 (`0x0000000000000080ULL`)
+  - Square `A1 = 56` -> Bit 56 (`0x0100000000000000ULL`)
+  - Square `H1 = 63` -> Bit 63 (`0x8000000000000000ULL`)
+* **Standard Masks**:
+  - `Rank 8 Mask = 0x00000000000000FFULL`
+  - `Rank 7 Mask = 0x000000000000FF00ULL`
+  - `Rank 2 Mask = 0x00FF000000000000ULL`
+  - `Rank 1 Mask = 0xFF00000000000000ULL`
+  - `File A Mask = 0x0101010101010101ULL`
+  - `File H Mask = 0x8080808080808080ULL`
+* **Piece Types & Colors**:
+  - `PAWN = 0, KNIGHT = 1, BISHOP = 2, ROOK = 3, QUEEN = 4, KING = 5`
+  - `WHITE = 0, BLACK = 1`
+  - Enemy Color: `color ^ 1`
+
+---
+
+#### Detailed Execution Roadmap: Sub-Phases 2.1 to 2.6
+
+```
++---------------------------------------------------------------------------------------+
+| Sub-Phase 2.1: Foundation Audit & CMake Wiring                                         |
+| - Verify & wire Bitboard.h/.cpp, Attacks.h/.cpp, MoveList.h into CMakeLists.txt        |
++---------------------------------------------------------------------------------------+
+                                           |
+                                           v
++---------------------------------------------------------------------------------------+
+| Sub-Phase 2.2: Board Bitboard State & Square Attack Queries                           |
+| - Add pieceBB[6], colorBB[2], StateInfo stack to Board                                 |
+| - Implement FEN -> Bitboard initialization                                             |
+| - Implement isSquareAttacked(sq, byColor) & isInCheck(color) using Attacks lookup     |
++---------------------------------------------------------------------------------------+
+                                           |
+                                           v
++---------------------------------------------------------------------------------------+
+| Sub-Phase 2.3: Bitboard Legal Move Generation & Adapter Bridge                        |
+| - Implement generatePseudoLegalMoves & generateLegalMoves into MoveList                |
+| - Pawns, Knights, Sliding rays, Kings, Castling, En Passant                            |
+| - Connect Board::getAllMoves(color) adapter bridge to populate mvVector from MoveList  |
++---------------------------------------------------------------------------------------+
+                                           |
+                                           v
++---------------------------------------------------------------------------------------+
+| Sub-Phase 2.4: Bitboard makeMove / undoMove with StateInfo Stack                       |
+| - Replace Board::clone() with fast reversible makeMove / undoMove using XOR updates   |
+| - Update StateInfo (castling rights, ep square, captured piece, 50-move clock)        |
++---------------------------------------------------------------------------------------+
+                                           |
+                                           v
++---------------------------------------------------------------------------------------+
+| Sub-Phase 2.5: Decouple Move, Game, ChessGraphics & Retire Piece Polymorphism          |
+| - Update Move struct to carry piece types rather than raw Piece*                      |
+| - Update Game.cpp and ChessGraphics.cpp to query Board character/type APIs             |
+| - Remove/retire src/pieces/* from CMakeLists.txt build target                          |
++---------------------------------------------------------------------------------------+
+                                           |
+                                           v
++---------------------------------------------------------------------------------------+
+| Sub-Phase 2.6: Verification & Gold-Standard Performance Benchmark                      |
+| - Verify Catch2 unit tests pass 100%                                                  |
+| - Run Perft 4 Gold Standard benchmark; verify 100% PASSED and log NPS gain (>1M NPS)  |
++---------------------------------------------------------------------------------------+
+```
+
+---
+
+#### Detailed AI Execution Prompts for Level 2 Sub-Phases
+
+##### Sub-Phase 2.1: Foundation Audit & Build System Integration
 ```text
-ROLE & OBJECTIVE:
-Refactor the internal board representation in `src/core/Board.*` from `Piece* board[64]` to 64-bit Bitboards (`uint64_t`). Provide high-performance move generation using stack-allocated MoveList while preserving the public API methods required by `src/ui/ChessGraphics.cpp`.
+OBJECTIVE:
+Ensure `src/core/Bitboard.h`, `src/core/Bitboard.cpp`, `src/core/Attacks.h`, `src/core/Attacks.cpp`, and `src/core/MoveList.h` are compiled cleanly in CMakeLists.txt and verify coordinate consistency.
 
-CONVENTIONS & TYPES (MANDATORY):
-- Square Indexing: Little-Endian Rank-File (LERF).
-  * A1 = 0, B1 = 1, ..., H1 = 7, A2 = 8, ..., H8 = 63.
-- File mask A = 0x0101010101010101ULL, Rank 1 = 0x00000000000000FFULL.
-- Piece Types: 0: Pawn, 1: Knight, 2: Bishop, 3: Rook, 4: Queen, 5: King.
-- Colors: 0: White, 1: Black.
+ACTIONS:
+1. Verify `CMakeLists.txt` automatically includes these files via `file(GLOB_RECURSE CORE_SOURCES ...)`. If hardcoded or missing, add them.
+2. In `src/core/Attacks.cpp`: Ensure precomputed attacks match the BERF coordinate convention (A8 = 0, H1 = 63):
+   - White pawn attacks from `sq` land on `(sq - 9)` (if file > 0) and `(sq - 7)` (if file < 7).
+   - Black pawn attacks from `sq` land on `(sq + 7)` (if file > 0) and `(sq + 9)` (if file < 7).
+   - Rook/Bishop rays step through rank/file bounds correctly.
+3. In `src/core/MoveList.h`: Ensure `StateInfo` struct contains:
+   ```cpp
+   struct StateInfo {
+       uint8_t castlingRights;      // Bits: 1=WK, 2=WQ, 4=BK, 8=BQ
+       Squares epSquare;            // INVALID if none
+       int fiftyMoveRule;           // Halfmove clock
+       PieceTypes capturedPiece;    // NUM_PIECES if none
+       uint64_t zobristKey;
+   };
+   ```
+4. Verify compilation: `cmake --build build --config Release`.
+```
 
-TASK 1: Bitboard Primitives (`src/core/Bitboard.h` & `src/core/Bitboard.cpp`)
-- Define:
-    ```cpp
-    using Bitboard = uint64_t;
-    namespace Bitboards {
-        inline int popcount(Bitboard b) {
-    #if defined(_MSC_VER)
-            Return static_cast<int>(__popcnt64(b));
-    #else
-            Return __builtin_popcountll(b);
-    #endif
-        }
-        Inline Square lsb(Bitboard b) {
-    #if defined(_MSC_VER)
-            Unsigned long idx;
-            _BitScanForward64(&idx, b);
-            Return static_cast<Square>(idx);
-    #else
-            Return static_cast<Square>(__builtin_ctzll(b));
-    #endif
-        }
-        Inline Square popLsb(Bitboard& b) {
-            Square sq = lsb(b);
-            B &= b - 1;
-            Return sq;
-        }
-    }
-    ```
+##### Sub-Phase 2.2: Board Bitboard State & Square Attack Queries
+```text
+OBJECTIVE:
+Integrate 64-bit Bitboards into `Board` class and implement square attack/check detection routines.
 
-TASK 2: Precomputed Attack Tables (`src/core/Attacks.h` & `src/core/Attacks.cpp`)
-- Implement non-sliding attacks (Knight, King, White Pawn, Black Pawn) as arrays:
-  * `Bitboard KnightAttacks[64];`
-  * `Bitboard KingAttacks[64];`
-  * `Bitboard PawnAttacks[2][64];`
-- Implement sliding piece attacks for Rook and Bishop using classical precomputed ray attacks or standard Magic Bitboards:
-  * Provide `void initAttacks();` called at engine initialization.
-  * Provide `Bitboard getRookAttacks(Square sq, Bitboard occ);`
-  * Provide `Bitboard getBishopAttacks(Square sq, Bitboard occ);`
-  * Queen attacks = `getRookAttacks(sq, occ) | getBishopAttacks(sq, occ);`.
+ACTIONS IN `src/core/Board.h`:
+1. Add bitboard state members:
+   ```cpp
+   Bitboard pieceBB[NUM_PIECES]; // PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING
+   Bitboard colorBB[2];          // WHITE, BLACK
+   std::vector<StateInfo> stateHistory;
+   StateInfo currentState;
+   ```
+2. Add inline bitboard query helpers:
+   ```cpp
+   inline Bitboard getOccupied() const { return colorBB[WHITE] | colorBB[BLACK]; }
+   inline Bitboard getOccupied(Colors c) const { return colorBB[c]; }
+   PieceTypes getPieceTypeAt(Squares sq) const;
+   Colors getPieceColorAt(Squares sq) const;
+   char getPieceCharAt(Squares sq) const;
+   bool isSquareEmpty(Squares sq) const;
+   ```
+3. Add attack query declarations:
+   ```cpp
+   bool isSquareAttacked(Squares sq, Colors byColor) const;
+   bool isInCheck(Colors color) const;
+   Squares getKingSquare(Colors color) const;
+   ```
 
-TASK 3: Stack MoveList & State Tracking (`src/core/Board.h`)
-- Create `MoveList` struct with no heap allocations:
-    ```cpp
-    Struct MoveList {
-        Move moves[256];
-        Size_t count = 0;
-        Inline void push(Move m) { moves[count++] = m; }
-        Inline const Move* begin() const { return &moves[0]; }
-        Inline const Move* end() const { return &moves[count]; }
-        Inline Move operator[](size_t i) const { return moves[i]; }
-    };
-    ```
-- Create `StateInfo` struct to store reversible state for `undoMove()`:
-    ```cpp
-    Struct StateInfo {
-        Bitboard castlingRights = 0;
-        Square epSquare = -1;
-        Int halfmoveClock = 0;
-        PieceType capturedPiece = NO_PIECE;
-        Uint64_t zobristKey = 0ULL;
-    };
-    ```
-- Replace board state arrays with:
-  * `Bitboard pieceBB[6];` (Pawn, Knight, Bishop, Rook, Queen, King)
-  * `Bitboard colorBB[2];` (White, Black)
-  * Occupancies: `colorBB[0] | colorBB[1]`.
+ACTIONS IN `src/core/Board.cpp`:
+1. In `Board::initializeBoard()`:
+   - Call `Attacks::initAttacks();` once.
+   - Clear `pieceBB` and `colorBB` to 0.
+   - Populate bitboards directly from `fen.piecePlacement`:
+     For board index `sq` (0 to 63): set `pieceBB[type] |= (1ULL << sq)` and `colorBB[color] |= (1ULL << sq)`.
+   - Initialize `currentState.castlingRights` from `fen.castling`:
+     WK = (1 << 0), WQ = (1 << 1), BK = (1 << 2), BQ = (1 << 3).
+   - Initialize `currentState.epSquare` from `fen.enPassant`.
+   - Initialize `currentState.fiftyMoveRule` and `currentState.capturedPiece = NUM_PIECES`.
+2. Implement `isSquareAttacked(Squares sq, Colors byColor)`:
+   - Enemy pawns: `(Attacks::getPawnAttacks(byColor == WHITE ? BLACK : WHITE, sq) & pieceBB[PAWN] & colorBB[byColor]) != 0`
+   - Enemy knights: `(Attacks::getKnightAttacks(sq) & pieceBB[KNIGHT] & colorBB[byColor]) != 0`
+   - Enemy king: `(Attacks::getKingAttacks(sq) & pieceBB[KING] & colorBB[byColor]) != 0`
+   - Enemy bishops/queens: `(Attacks::getBishopAttacks(sq, getOccupied()) & (pieceBB[BISHOP] | pieceBB[QUEEN]) & colorBB[byColor]) != 0`
+   - Enemy rooks/queens: `(Attacks::getRookAttacks(sq, getOccupied()) & (pieceBB[ROOK] | pieceBB[QUEEN]) & colorBB[byColor]) != 0`
+3. Implement `isInCheck(Colors color)`:
+   - Find king square: `Squares kingSq = getKingSquare(color);`
+   - Return `isSquareAttacked(kingSq, color == WHITE ? BLACK : WHITE);`
 
-TASK 4: MakeMove / UndoMove & GUI Compatibility Layer
-- Implement `makeMove(Move m, StateInfo& state)` and `undoMove(Move m, StateInfo& state)` using bitwise XOR updates.
-- GUI Compatibility:
-  * `ChessGraphics.cpp` requires `board->getPieceAt(Square sq)` and `board->getCharBoard()`.
-  * Maintain compatibility helpers:
-    `char getPieceCharAt(Squares sq) const;`
-    `PieceType getPieceTypeAt(Squares sq) const;`
-    `Colors getPieceColorAt(Squares sq) const;`
-  * Update `ChessGraphics.cpp` to query `getPieceCharAt(sq)` or `getPieceTypeAt(sq)` rather than dereferencing legacy `Piece*` pointers.
+VERIFICATION:
+Compile engine and run Catch2 unit tests (`TestFen`, `TestBoardState`) to ensure FEN loading into bitboards is sound.
+```
 
-VERIFICATION COMMANDS (DETERMINISTIC):
-1. Build Release:
+##### Sub-Phase 2.3: Bitboard Move Generation & Adapter Bridge
+```text
+OBJECTIVE:
+Implement full move generation (Pawns, Knights, Sliding pieces, Kings, Castling, En Passant) using bitboards into `MoveList`, and wire `Board::getAllMoves(Colors)` to it as an adapter bridge.
+
+ACTIONS IN `src/core/Board.cpp`:
+1. Implement `generatePseudoLegalMoves(MoveList& moveList, Colors color) const`:
+   - Occupancy masks: `Bitboard occupied = getOccupied(); Bitboard friendly = colorBB[color]; Bitboard enemy = colorBB[color ^ 1];`
+   - **Pawns**: Single/double pushes, captures, EP, promotions (Q, R, B, N).
+   - **Knights**: `Attacks::getKnightAttacks(sq) & ~friendly`.
+   - **Sliding**: `Attacks::getBishopAttacks`, `getRookAttacks`, `getQueenAttacks`.
+   - **King & Castling**: Kingside/Queenside checks.
+2. Implement `generateLegalMoves(MoveList& moveList, Colors color)`:
+   - Filter pseudo-legal moves by testing if `isInCheck(color)` after move.
+3. Wire the Adapter Bridge:
+   ```cpp
+   mvVector* Board::getAllMoves(Colors pieceColor) {
+       mvVector& moves = (pieceColor == WHITE) ? whiteMoves : blackMoves;
+       moves.clear();
+       MoveList legalList;
+       generateLegalMoves(legalList, pieceColor);
+       moves.reserve(legalList.size());
+       for (int i = 0; i < legalList.size(); ++i) {
+           moves.push_back(legalList[i]);
+       }
+       return &moves;
+   }
+   ```
+   *CRITICAL BENEFIT*: Returns `mvVector*`, so `PerfTest::runPerft`, `ChessAI`, `Game`, and tests immediately execute the bitboard generator without modifying search code!
+```
+
+##### Sub-Phase 2.4: Bitboard makeMove / undoMove with StateInfo Stack
+```text
+OBJECTIVE:
+Implement fast bitboard `makeMove(Move move)` and `undoMove()` using XOR updates, storing reversible history in `stateHistory`, and retiring `Board::clone()`.
+
+ACTIONS IN `src/core/Board.cpp`:
+1. In `Board::makeMove(Move move)`:
+   - Push `currentState` into `stateHistory`.
+   - Identify moving piece type `pt = getPieceTypeAt(move.start)`.
+   - Identify captured piece type `captured = getPieceTypeAt(move.end)`.
+   - Record `currentState.capturedPiece = captured`.
+   - Clear `currentState.epSquare = INVALID`.
+   - Update bitboards with bitwise XOR:
+     * `pieceBB[pt] ^= (1ULL << move.start) | (1ULL << move.end);`
+     * `colorBB[turn] ^= (1ULL << move.start) | (1ULL << move.end);`
+   - If capture:
+     * `pieceBB[captured] ^= (1ULL << move.end);`
+     * `colorBB[turn ^ 1] ^= (1ULL << move.end);`
+   - Special Cases:
+     * **En Passant**: If `pt == PAWN` and `move.end == oldEpSquare`: remove enemy pawn at `(turn == WHITE ? move.end + 8 : move.end - 8)`.
+     * **Pawn Double Push**: If `pt == PAWN && abs(move.start - move.end) == 16`: set `currentState.epSquare = (move.start + move.end) / 2`.
+     * **Promotion**: Remove pawn from `move.end`, add `move.targetPromotion` to `move.end`.
+     * **Castling**: If `pt == KING && abs(move.start - move.end) == 2`: XOR move the corresponding rook from corner to castled square.
+   - Update Castling Rights:
+     * If king moves: clear both castling bits for that color.
+     * If rook moves from or to corner square (A1, H1, A8, H8): clear specific castling bit.
+   - Update Fifty-Move Rule:
+     * Reset to 0 if pawn move or capture; else increment.
+   - Toggle active turn: `fen.activeColor = (fen.activeColor == WHITE ? BLACK : WHITE)`.
+   - Update `setCharBoard();` to keep character array in sync.
+
+2. In `Board::undoMove()`:
+   - Pop and restore `currentState = stateHistory.back(); stateHistory.pop_back();`
+   - Reverse the XOR updates performed in `makeMove`.
+   - Toggle active turn back.
+   - Update `setCharBoard();`.
+
+3. In `src/core/Board.h`:
+   - Deprecate `Board* clone();` or re-implement as a lightweight copy constructor copying bitboards and `currentState`.
+```
+
+##### Sub-Phase 2.5: Decouple Move, Game, ChessGraphics & Retire Piece Polymorphism
+```text
+OBJECTIVE:
+Remove raw `Piece*` dependencies from `Move`, `Game`, and `ChessGraphics`, deprecating the polymorphic `src/pieces/*` classes.
+
+ACTIONS:
+1. In `src/core/Move.h` and `Move.cpp`:
+   - Replace `Piece* pieceMoved`, `Piece* pieceCaptured`, `Piece* piecePromoted` with:
+     `PieceTypes pieceMoved;`
+     `PieceTypes pieceCaptured;`
+     `PieceTypes piecePromoted;`
+     `Colors colorMoved;`
+2. In `src/ui/ChessGraphics.cpp`:
+   - `preparePieces()` and `drawPieces()` already read `const char* board` from `board->getCharBoard()`. Keep this untouched!
+   - In `drawHighlights(Board* board, Squares selectedSquare)`: query legal moves from `board->getAllMoves()` where `start == selectedSquare` and draw highlight rects on `move.end`.
+3. In `src/core/Game.cpp`:
+   - Replace `Piece* currentPiece` with `Squares selectedSquare = INVALID;`.
+   - On square click: if own piece on `sq`, set `selectedSquare = sq`. If legal move target, execute `board->makeMove(m)`.
+4. In `CMakeLists.txt`:
+   - Remove `src/pieces/*.cpp` from compilation targets once `Board` no longer includes piece headers (`#include "pieces/Pawn.h"` etc.).
+
+VERIFICATION:
+Verify GUI launches and Human vs Human game can be played cleanly:
+`.\build\Release\ChessEngine.exe`
+```
+
+##### Sub-Phase 2.6: Gold Standard Verification & Benchmark Gate
+```text
+OBJECTIVE:
+Execute full verification suite to guarantee zero move generation regressions and measure NPS speedup.
+
+VERIFICATION PROTOCOL (DETERMINISTIC):
+1. Build Target in Release:
    `cmake --build build --config Release`
-2. Test Perft Position 1 (Initial Position):
-   `.\build\Release\ChessEngine.exe --fen "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" 4`
-   Expected Node Count: 197281.
-3. Test Perft Position 2 (Kiwipete):
-   `.\build\Release\ChessEngine.exe --fen "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1" 3`
-   Expected Node Count: 97862.
-4. Test Perft Position 3:
-   `.\build\Release\ChessEngine.exe --fen "8/2p5/3p3r/KP5r/5R1k/8/4P1P1/8 b - - 0 1" 4`
-   Expected Node Count: 43238.
-If ANY node count differs by even 1, debug move generation (check castling through check, en-passant discovered checks, and pawn promotion flags) before completing.
+2. Run Unit Test Target:
+   `.\build\Release\ChessEngineTests.exe`
+   -> Must report 100% assertions passing.
+3. Intermediate Perft Depth 3 Check:
+   `.\build\Release\ChessEngine.exe --perft 3`
+   -> All positions MUST output PASSED!
+4. The Gold Standard Perft Depth 4 Benchmark:
+   `.\build\Release\ChessEngine.exe --perft 4`
+   -> Position 1 (Initial): 197,281 nodes - MUST PASS
+   -> Position 2 (Kiwipete): 4,085,603 nodes - MUST PASS
+   -> Position 3: 43,238 nodes - MUST PASS
+   -> Position 4: 422,333 nodes - MUST PASS
+   -> Position 5: 2,103,487 nodes - MUST PASS
+   -> Position 6: 3,894,594 nodes - MUST PASS
+5. Performance Benchmark Comparison:
+   - Compute total time and average NPS.
+   - Compare with polymorphic baseline (~71,875 NPS). Target: > 1,000,000 NPS.
 ```
 
 ---

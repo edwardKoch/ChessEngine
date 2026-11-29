@@ -46,37 +46,6 @@ These execution prompts are specifically engineered for **lower-cost, less-capab
 4. **Concrete Signatures & No Stubs**: Every prompt must supply exact C++ structs, memory layouts, and bit-shift definitions. Agents are strictly forbidden from leaving `// TODO`, `// Implement later`, or placeholder logic.
 5. **Single-Phase Execution**: Prompts must be executed sequentially (Level 1 $\to$ Level 2 $\to$ Level 3 $\to$ Level 4 $\to$ Level 5). An agent must verify compiler passing and test passing before proceeding to the next level.
 
----
-
-## Multi-Level Upgrade Plan & Roadmaps
-
-```
-+-----------------------------------------------------------------------------------+
-| LEVEL 1: Core Hygiene, Resource Management, Unit Testing & Build Tooling          |
-+-----------------------------------------------------------------------------------+
-                                         |
-                                         v
-+-----------------------------------------------------------------------------------+
-| LEVEL 2: Bitboard Engine Core Refactoring (Memory & CPU Optimization)             |
-+-----------------------------------------------------------------------------------+
-                                         |
-                                         v
-+-----------------------------------------------------------------------------------+
-| LEVEL 3: Advanced Search Engine Optimization & Algorithmic Integrity              |
-+-----------------------------------------------------------------------------------+
-                                         |
-                                         v
-+-----------------------------------------------------------------------------------+
-| LEVEL 4: Sophisticated Evaluation Engine & Incremental State Tracking             |
-+-----------------------------------------------------------------------------------+
-                                         |
-                                         v
-+-----------------------------------------------------------------------------------+
-| LEVEL 5: High-Performance Parallel Search (Lazy SMP), UCI Protocol & Tooling     |
-+-----------------------------------------------------------------------------------+
-```
-
----
 
 ### Level 1: Core Hygiene, Resource Management, Unit Testing & Build Tooling
 
@@ -203,54 +172,6 @@ To prevent board inversion and align perfectly with `ChessTypes.h`, `Fen.cpp`, a
 
 ---
 
-#### Detailed Execution Roadmap: Sub-Phases 2.1 to 2.6
-
-```
-+---------------------------------------------------------------------------------------+
-| Sub-Phase 2.1: Foundation Audit & CMake Wiring                                         |
-| - Verify & wire Bitboard.h/.cpp, Attacks.h/.cpp, MoveList.h into CMakeLists.txt        |
-+---------------------------------------------------------------------------------------+
-                                           |
-                                           v
-+---------------------------------------------------------------------------------------+
-| Sub-Phase 2.2: Board Bitboard State & Square Attack Queries                           |
-| - Add pieceBB[6], colorBB[2], StateInfo stack to Board                                 |
-| - Implement FEN -> Bitboard initialization                                             |
-| - Implement isSquareAttacked(sq, byColor) & isInCheck(color) using Attacks lookup     |
-+---------------------------------------------------------------------------------------+
-                                           |
-                                           v
-+---------------------------------------------------------------------------------------+
-| Sub-Phase 2.3: Bitboard Legal Move Generation & Adapter Bridge                        |
-| - Implement generatePseudoLegalMoves & generateLegalMoves into MoveList                |
-| - Pawns, Knights, Sliding rays, Kings, Castling, En Passant                            |
-| - Connect Board::getAllMoves(color) adapter bridge to populate mvVector from MoveList  |
-+---------------------------------------------------------------------------------------+
-                                           |
-                                           v
-+---------------------------------------------------------------------------------------+
-| Sub-Phase 2.4: Bitboard makeMove / undoMove with StateInfo Stack                       |
-| - Replace Board::clone() with fast reversible makeMove / undoMove using XOR updates   |
-| - Update StateInfo (castling rights, ep square, captured piece, 50-move clock)        |
-+---------------------------------------------------------------------------------------+
-                                           |
-                                           v
-+---------------------------------------------------------------------------------------+
-| Sub-Phase 2.5: Decouple Move, Game, ChessGraphics & Retire Piece Polymorphism          |
-| - Update Move struct to carry piece types rather than raw Piece*                      |
-| - Update Game.cpp and ChessGraphics.cpp to query Board character/type APIs             |
-| - Remove/retire src/pieces/* from CMakeLists.txt build target                          |
-+---------------------------------------------------------------------------------------+
-                                           |
-                                           v
-+---------------------------------------------------------------------------------------+
-| Sub-Phase 2.6: Verification & Gold-Standard Performance Benchmark                      |
-| - Verify Catch2 unit tests pass 100%                                                  |
-| - Run Perft 4 Gold Standard benchmark; verify 100% PASSED and log NPS gain (>1M NPS)  |
-+---------------------------------------------------------------------------------------+
-```
-
----
 
 #### Detailed AI Execution Prompts for Level 2 Sub-Phases
 
@@ -718,5 +639,3 @@ VERIFICATION PROTOCOL:
    Must print search progress and output a legal `bestmove`.
 3. Scaling Test: Run with `Threads = 1` and `Threads = 4` on a complex tactical position; verify total nodes searched scales and search depth increases faster.
 ```
-
-

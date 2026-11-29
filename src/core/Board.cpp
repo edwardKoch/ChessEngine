@@ -74,7 +74,13 @@ Board::~Board()
 // @return: None
 void Board::initializeBoard()
 {
-    // Initalize the index to -1 inorder to use pre-increment
+    Attacks::initAttacks();
+    for (int i = 0; i < NUM_PIECES; ++i) {
+        pieceBB[i] = 0ULL;
+    }
+    colorBB[WHITE] = 0ULL;
+    colorBB[BLACK] = 0ULL;
+
     int index = -1;
     int boardIndex = -1;
 
@@ -90,56 +96,71 @@ void Board::initializeBoard()
         // Parse the Piece Placement Data
         if (++boardIndex <= H1)
         {
+            PieceTypes pType = NUM_PIECES;
+            Colors pColor = WHITE;
+
             switch (fen.piecePlacement[index])
             {
             case 'r':
                 board[boardIndex] = new Rook(BLACK, (Squares)boardIndex);
+                pType = ROOK; pColor = BLACK;
                 break;
 
             case 'R':
                 board[boardIndex] = new Rook(WHITE, (Squares)boardIndex);
+                pType = ROOK; pColor = WHITE;
                 break;
 
             case 'n':
                 board[boardIndex] = new Knight(BLACK, (Squares)boardIndex);
+                pType = KNIGHT; pColor = BLACK;
                 break;
 
             case 'N':
                 board[boardIndex] = new Knight(WHITE, (Squares)boardIndex);
+                pType = KNIGHT; pColor = WHITE;
                 break;
 
             case 'b':
                 board[boardIndex] = new Bishop(BLACK, (Squares)boardIndex);
+                pType = BISHOP; pColor = BLACK;
                 break;
 
             case 'B':
                 board[boardIndex] = new Bishop(WHITE, (Squares)boardIndex);
+                pType = BISHOP; pColor = WHITE;
                 break;
 
             case 'q':
                 board[boardIndex] = new Queen(BLACK, (Squares)boardIndex);
+                pType = QUEEN; pColor = BLACK;
                 break;
 
             case 'Q':
                 board[boardIndex] = new Queen(WHITE, (Squares)boardIndex);
+                pType = QUEEN; pColor = WHITE;
                 break;
 
             case 'k':
                 board[boardIndex] = new King(BLACK, (Squares)boardIndex);
                 BlackKing = board[boardIndex];
+                pType = KING; pColor = BLACK;
                 break;
 
             case 'K':
                 board[boardIndex] = new King(WHITE, (Squares)boardIndex);
                 WhiteKing = board[boardIndex];
+                pType = KING; pColor = WHITE;
                 break;
 
             case 'p':
                 board[boardIndex] = new Pawn(BLACK, (Squares)boardIndex);
+                pType = PAWN; pColor = BLACK;
                 break;
 
             case 'P':
                 board[boardIndex] = new Pawn(WHITE, (Squares)boardIndex);
+                pType = PAWN; pColor = WHITE;
                 break;
 
             case '/':
@@ -155,8 +176,98 @@ void Board::initializeBoard()
                 boardIndex += fen.piecePlacement[index] - 48;
                 break;
             }
+
+            if (pType != NUM_PIECES && boardIndex >= 0 && boardIndex <= H1) {
+                pieceBB[pType] |= (1ULL << boardIndex);
+                colorBB[pColor] |= (1ULL << boardIndex);
+            }
         }
     }
+
+    currentState.castlingRights = 0;
+    if (fen.kingCastleWhite)  currentState.castlingRights |= (1 << 0);
+    if (fen.queenCastleWhite) currentState.castlingRights |= (1 << 1);
+    if (fen.kingCastleBlack)  currentState.castlingRights |= (1 << 2);
+    if (fen.queenCastleBlack) currentState.castlingRights |= (1 << 3);
+
+    currentState.epSquare = (Squares)fen.enPassantTarget;
+    currentState.fiftyMoveRule = fen.halfmoveClock;
+}
+
+PieceTypes Board::getPieceTypeAt(Squares sq) const {
+    uint64_t mask = (1ULL << sq);
+    if (!(getOccupied() & mask)) return NUM_PIECES;
+    for (int t = 0; t < NUM_PIECES; ++t) {
+        if (pieceBB[t] & mask) return (PieceTypes)t;
+    }
+    return NUM_PIECES;
+}
+
+Colors Board::getPieceColorAt(Squares sq) const {
+    uint64_t mask = (1ULL << sq);
+    if (colorBB[WHITE] & mask) return WHITE;
+    if (colorBB[BLACK] & mask) return BLACK;
+    return WHITE;
+}
+
+char Board::getPieceCharAt(Squares sq) const {
+    PieceTypes type = getPieceTypeAt(sq);
+    if (type == NUM_PIECES) return '-';
+    Colors color = getPieceColorAt(sq);
+    char c = '-';
+    switch (type) {
+        case PAWN: c = 'p'; break;
+        case KNIGHT: c = 'n'; break;
+        case BISHOP: c = 'b'; break;
+        case ROOK: c = 'r'; break;
+        case QUEEN: c = 'q'; break;
+        case KING: c = 'k'; break;
+        default: break;
+    }
+    return (color == WHITE) ? toupper(c) : c;
+}
+
+bool Board::isSquareEmpty(Squares sq) const {
+    return (getOccupied() & (1ULL << sq)) == 0;
+}
+
+bool Board::isSquareAttacked(Squares sq, Colors byColor) const {
+    Colors enemyColor = byColor;
+    Colors friendlyColor = (byColor == WHITE) ? BLACK : WHITE;
+
+    if ((Attacks::getPawnAttacks(friendlyColor, sq) & pieceBB[PAWN] & colorBB[enemyColor]) != 0) {
+        return true;
+    }
+    if ((Attacks::getKnightAttacks(sq) & pieceBB[KNIGHT] & colorBB[enemyColor]) != 0) {
+        return true;
+    }
+    if ((Attacks::getKingAttacks(sq) & pieceBB[KING] & colorBB[enemyColor]) != 0) {
+        return true;
+    }
+    if ((Attacks::getBishopAttacks(sq, getOccupied()) & (pieceBB[BISHOP] | pieceBB[QUEEN]) & colorBB[enemyColor]) != 0) {
+        return true;
+    }
+    if ((Attacks::getRookAttacks(sq, getOccupied()) & (pieceBB[ROOK] | pieceBB[QUEEN]) & colorBB[enemyColor]) != 0) {
+        return true;
+    }
+
+    return false;
+}
+
+bool Board::isInCheck(Colors color) const {
+    Squares kingSq = getKingSquare(color);
+    if (kingSq == INVALID || kingSq > H1) {
+        return false;
+    }
+    return isSquareAttacked(kingSq, (color == WHITE) ? BLACK : WHITE);
+}
+
+Squares Board::getKingSquare(Colors color) const {
+    uint64_t kingBB = pieceBB[KING] & colorBB[color];
+    if (!kingBB) {
+        return INVALID;
+    }
+    return (Squares)BitboardUtils::getLSB(kingBB);
 }
 
 // @purpose: prints the current state of the board to the console

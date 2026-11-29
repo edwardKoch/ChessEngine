@@ -274,6 +274,311 @@ Squares Board::getKingSquare(Colors color) const {
     return (Squares)BitboardUtils::getLSB(kingBB);
 }
 
+void Board::syncBitboardsFromBoard() {
+    for (int i = 0; i < NUM_PIECES; ++i) {
+        pieceBB[i] = 0ULL;
+    }
+    colorBB[WHITE] = 0ULL;
+    colorBB[BLACK] = 0ULL;
+
+    for (int sq = A8; sq <= H1; ++sq) {
+        if (board[sq] != nullptr) {
+            PieceTypes pt = board[sq]->getType();
+            Colors c = board[sq]->getColor();
+            Bitboard mask = 1ULL << sq;
+            pieceBB[pt] |= mask;
+            colorBB[c] |= mask;
+        }
+    }
+
+    currentState.castlingRights = 0;
+    if (fen.kingCastleWhite)  currentState.castlingRights |= (1 << 0);
+    if (fen.queenCastleWhite) currentState.castlingRights |= (1 << 1);
+    if (fen.kingCastleBlack)  currentState.castlingRights |= (1 << 2);
+    if (fen.queenCastleBlack) currentState.castlingRights |= (1 << 3);
+    currentState.epSquare = (Squares)fen.enPassantTarget;
+    currentState.fiftyMoveRule = fen.halfmoveClock;
+}
+
+void Board::generatePseudoLegalMoves(MoveList& moveList, Colors color) const {
+    Bitboard friendly = colorBB[color];
+    Bitboard enemy = colorBB[color ^ 1];
+    Bitboard occupied = friendly | enemy;
+    Bitboard empty = ~occupied;
+
+    auto addMove = [&](Squares start, Squares end, char promo = '\0', bool isEp = false) {
+        Move m;
+        m.start = start;
+        m.end = end;
+        m.pieceMoved = board[start];
+        m.targetPromotion = promo;
+        m.isEnPassant = isEp;
+        moveList.add(m);
+    };
+
+    auto addPromotions = [&](Squares start, Squares end) {
+        if (color == WHITE) {
+            addMove(start, end, 'Q');
+            addMove(start, end, 'R');
+            addMove(start, end, 'B');
+            addMove(start, end, 'N');
+        } else {
+            addMove(start, end, 'q');
+            addMove(start, end, 'r');
+            addMove(start, end, 'b');
+            addMove(start, end, 'n');
+        }
+    };
+
+    // 1. Pawns
+    Bitboard pawns = pieceBB[PAWN] & friendly;
+    if (color == WHITE) {
+        const Bitboard rank2 = 0x00FF000000000000ULL;
+        while (pawns) {
+            Squares sq = (Squares)BitboardUtils::popLSB(pawns);
+            int to = sq - 8;
+            if (to >= 0 && (empty & (1ULL << to))) {
+                if (to < 8) {
+                    addPromotions(sq, (Squares)to);
+                } else {
+                    addMove(sq, (Squares)to);
+                    if ((1ULL << sq) & rank2) {
+                        int to2 = sq - 16;
+                        if (empty & (1ULL << to2)) {
+                            addMove(sq, (Squares)to2);
+                        }
+                    }
+                }
+            }
+
+            Bitboard attacks = Attacks::getPawnAttacks(WHITE, sq) & enemy;
+            while (attacks) {
+                Squares capSq = (Squares)BitboardUtils::popLSB(attacks);
+                if (capSq < 8) {
+                    addPromotions(sq, capSq);
+                } else {
+                    addMove(sq, capSq);
+                }
+            }
+
+            if (currentState.epSquare != INVALID) {
+                Bitboard epBB = Attacks::getPawnAttacks(WHITE, sq) & (1ULL << currentState.epSquare);
+                if (epBB) {
+                    addMove(sq, currentState.epSquare, '\0', true);
+                }
+            }
+        }
+    } else {
+        const Bitboard rank7 = 0x000000000000FF00ULL;
+        while (pawns) {
+            Squares sq = (Squares)BitboardUtils::popLSB(pawns);
+            int to = sq + 8;
+            if (to <= H1 && (empty & (1ULL << to))) {
+                if (to >= 56) {
+                    addPromotions(sq, (Squares)to);
+                } else {
+                    addMove(sq, (Squares)to);
+                    if ((1ULL << sq) & rank7) {
+                        int to2 = sq + 16;
+                        if (empty & (1ULL << to2)) {
+                            addMove(sq, (Squares)to2);
+                        }
+                    }
+                }
+            }
+
+            Bitboard attacks = Attacks::getPawnAttacks(BLACK, sq) & enemy;
+            while (attacks) {
+                Squares capSq = (Squares)BitboardUtils::popLSB(attacks);
+                if (capSq >= 56) {
+                    addPromotions(sq, capSq);
+                } else {
+                    addMove(sq, capSq);
+                }
+            }
+
+            if (currentState.epSquare != INVALID) {
+                Bitboard epBB = Attacks::getPawnAttacks(BLACK, sq) & (1ULL << currentState.epSquare);
+                if (epBB) {
+                    addMove(sq, currentState.epSquare, '\0', true);
+                }
+            }
+        }
+    }
+
+    // 2. Knights
+    Bitboard knights = pieceBB[KNIGHT] & friendly;
+    while (knights) {
+        Squares sq = (Squares)BitboardUtils::popLSB(knights);
+        Bitboard targets = Attacks::getKnightAttacks(sq) & ~friendly;
+        while (targets) {
+            addMove(sq, (Squares)BitboardUtils::popLSB(targets));
+        }
+    }
+
+    // 3. Bishops
+    Bitboard bishops = pieceBB[BISHOP] & friendly;
+    while (bishops) {
+        Squares sq = (Squares)BitboardUtils::popLSB(bishops);
+        Bitboard targets = Attacks::getBishopAttacks(sq, occupied) & ~friendly;
+        while (targets) {
+            addMove(sq, (Squares)BitboardUtils::popLSB(targets));
+        }
+    }
+
+    // 4. Rooks
+    Bitboard rooks = pieceBB[ROOK] & friendly;
+    while (rooks) {
+        Squares sq = (Squares)BitboardUtils::popLSB(rooks);
+        Bitboard targets = Attacks::getRookAttacks(sq, occupied) & ~friendly;
+        while (targets) {
+            addMove(sq, (Squares)BitboardUtils::popLSB(targets));
+        }
+    }
+
+    // 5. Queens
+    Bitboard queens = pieceBB[QUEEN] & friendly;
+    while (queens) {
+        Squares sq = (Squares)BitboardUtils::popLSB(queens);
+        Bitboard targets = Attacks::getQueenAttacks(sq, occupied) & ~friendly;
+        while (targets) {
+            addMove(sq, (Squares)BitboardUtils::popLSB(targets));
+        }
+    }
+
+    // 6. King & Castling
+    Bitboard kings = pieceBB[KING] & friendly;
+    if (kings) {
+        Squares sq = (Squares)BitboardUtils::getLSB(kings);
+        Bitboard targets = Attacks::getKingAttacks(sq) & ~friendly;
+        while (targets) {
+            addMove(sq, (Squares)BitboardUtils::popLSB(targets));
+        }
+
+        if (color == WHITE && sq == E1) {
+            if ((currentState.castlingRights & 1) &&
+                (empty & ((1ULL << F1) | (1ULL << G1))) == ((1ULL << F1) | (1ULL << G1)) &&
+                !isSquareAttacked(E1, BLACK) &&
+                !isSquareAttacked(F1, BLACK) &&
+                !isSquareAttacked(G1, BLACK)) {
+                addMove(E1, G1);
+            }
+            if ((currentState.castlingRights & 2) &&
+                (empty & ((1ULL << D1) | (1ULL << C1) | (1ULL << B1))) == ((1ULL << D1) | (1ULL << C1) | (1ULL << B1)) &&
+                !isSquareAttacked(E1, BLACK) &&
+                !isSquareAttacked(D1, BLACK) &&
+                !isSquareAttacked(C1, BLACK)) {
+                addMove(E1, C1);
+            }
+        } else if (color == BLACK && sq == E8) {
+            if ((currentState.castlingRights & 4) &&
+                (empty & ((1ULL << F8) | (1ULL << G8))) == ((1ULL << F8) | (1ULL << G8)) &&
+                !isSquareAttacked(E8, WHITE) &&
+                !isSquareAttacked(F8, WHITE) &&
+                !isSquareAttacked(G8, WHITE)) {
+                addMove(E8, G8);
+            }
+            if ((currentState.castlingRights & 8) &&
+                (empty & ((1ULL << D8) | (1ULL << C8) | (1ULL << B8))) == ((1ULL << D8) | (1ULL << C8) | (1ULL << B8)) &&
+                !isSquareAttacked(E8, WHITE) &&
+                !isSquareAttacked(D8, WHITE) &&
+                !isSquareAttacked(C8, WHITE)) {
+                addMove(E8, C8);
+            }
+        }
+    }
+}
+
+void Board::generateLegalMoves(MoveList& moveList, Colors color) {
+    MoveList pseudoMoves;
+    generatePseudoLegalMoves(pseudoMoves, color);
+
+    Colors enemyColor = (color == WHITE) ? BLACK : WHITE;
+
+    for (int i = 0; i < pseudoMoves.size(); ++i) {
+        const Move& m = pseudoMoves[i];
+
+        Bitboard tmpPieceBB[NUM_PIECES];
+        Bitboard tmpColorBB[2];
+        for (int p = 0; p < NUM_PIECES; ++p) {
+            tmpPieceBB[p] = pieceBB[p];
+        }
+        tmpColorBB[WHITE] = colorBB[WHITE];
+        tmpColorBB[BLACK] = colorBB[BLACK];
+
+        PieceTypes movedType = getPieceTypeAt(m.start);
+        Bitboard fromMask = 1ULL << m.start;
+        Bitboard toMask = 1ULL << m.end;
+
+        tmpPieceBB[movedType] ^= fromMask;
+        tmpColorBB[color] ^= fromMask;
+
+        if (m.isEnPassant) {
+            Squares capSq = (color == WHITE) ? (Squares)(m.end + 8) : (Squares)(m.end - 8);
+            Bitboard capMask = 1ULL << capSq;
+            tmpPieceBB[PAWN] ^= capMask;
+            tmpColorBB[enemyColor] ^= capMask;
+        } else if (tmpColorBB[enemyColor] & toMask) {
+            PieceTypes capType = getPieceTypeAt(m.end);
+            tmpPieceBB[capType] ^= toMask;
+            tmpColorBB[enemyColor] ^= toMask;
+        }
+
+        if (m.targetPromotion != '\0') {
+            PieceTypes promoType = QUEEN;
+            switch (m.targetPromotion) {
+                case 'Q': case 'q': promoType = QUEEN; break;
+                case 'R': case 'r': promoType = ROOK; break;
+                case 'B': case 'b': promoType = BISHOP; break;
+                case 'N': case 'n': promoType = KNIGHT; break;
+                default: break;
+            }
+            tmpPieceBB[promoType] |= toMask;
+        } else {
+            tmpPieceBB[movedType] |= toMask;
+        }
+        tmpColorBB[color] |= toMask;
+
+        if (movedType == KING) {
+            if (m.start == E1 && m.end == G1) {
+                Bitboard rookMask = (1ULL << H1) | (1ULL << F1);
+                tmpPieceBB[ROOK] ^= rookMask;
+                tmpColorBB[WHITE] ^= rookMask;
+            } else if (m.start == E1 && m.end == C1) {
+                Bitboard rookMask = (1ULL << A1) | (1ULL << D1);
+                tmpPieceBB[ROOK] ^= rookMask;
+                tmpColorBB[WHITE] ^= rookMask;
+            } else if (m.start == E8 && m.end == G8) {
+                Bitboard rookMask = (1ULL << H8) | (1ULL << F8);
+                tmpPieceBB[ROOK] ^= rookMask;
+                tmpColorBB[BLACK] ^= rookMask;
+            } else if (m.start == E8 && m.end == C8) {
+                Bitboard rookMask = (1ULL << A8) | (1ULL << D8);
+                tmpPieceBB[ROOK] ^= rookMask;
+                tmpColorBB[BLACK] ^= rookMask;
+            }
+        }
+
+        Bitboard kingBB = tmpPieceBB[KING] & tmpColorBB[color];
+        if (!kingBB) {
+            continue;
+        }
+        Squares kingSq = (Squares)BitboardUtils::getLSB(kingBB);
+        Bitboard tmpOccupied = tmpColorBB[WHITE] | tmpColorBB[BLACK];
+
+        bool inCheck =
+            ((Attacks::getPawnAttacks(color, kingSq) & tmpPieceBB[PAWN] & tmpColorBB[enemyColor]) != 0) ||
+            ((Attacks::getKnightAttacks(kingSq) & tmpPieceBB[KNIGHT] & tmpColorBB[enemyColor]) != 0) ||
+            ((Attacks::getKingAttacks(kingSq) & tmpPieceBB[KING] & tmpColorBB[enemyColor]) != 0) ||
+            ((Attacks::getBishopAttacks(kingSq, tmpOccupied) & (tmpPieceBB[BISHOP] | tmpPieceBB[QUEEN]) & tmpColorBB[enemyColor]) != 0) ||
+            ((Attacks::getRookAttacks(kingSq, tmpOccupied) & (tmpPieceBB[ROOK] | tmpPieceBB[QUEEN]) & tmpColorBB[enemyColor]) != 0);
+
+        if (!inCheck) {
+            moveList.add(m);
+        }
+    }
+}
+
 // @purpose: prints the current state of the board to the console
 // @parameters: None
 // @return: None
@@ -522,48 +827,18 @@ Piece *Board::getKing(Colors color)
 // @return: None
 void Board::calculateAllMoves(Colors pieceColor)
 {
-    sqVector *tmp;
-    mvVector *tmpMv = 0;
-    mvVector *moves = 0;
-    sqVector *protects = 0;
-
-    // Only Update the moves array of the current color
-    if (pieceColor == WHITE)
-    {
-        moves = &whiteMoves;
-        protects = &whiteProtecting;
-    }
-    else
-    {
-        moves = &blackMoves;
-        protects = &blackProtecting;
-    }
+    mvVector *moves = (pieceColor == WHITE) ? &whiteMoves : &blackMoves;
+    sqVector *protects = (pieceColor == WHITE) ? &whiteProtecting : &blackProtecting;
 
     moves->clear();
-    moves->reserve(32); // Pre-allocate typical max moves per position to avoid frequent reallocations
     protects->clear();
-    protects->reserve(32);
 
-    for (int square = A8; square <= H1; square++)
+    MoveList legalList;
+    generateLegalMoves(legalList, pieceColor);
+    moves->reserve(legalList.size());
+    for (int i = 0; i < legalList.size(); ++i)
     {
-        if (board[square] == 0)
-            continue;
-
-        if (board[square]->getColor() == pieceColor)
-        {
-            // Calculate moves for a piece
-            board[square]->calculateMoves(this, pieceColor);
-
-            // Get the Moves
-            tmpMv = board[square]->getMoves();
-            moves->insert(moves->end(), tmpMv->begin(), tmpMv->end());
-            tmpMv = 0;
-
-            // Get the squares that the piece is protecting
-            tmp = board[square]->getProtecting();
-            protects->insert(protects->end(), tmp->begin(), tmp->end());
-            tmp = 0;
-        }
+        moves->push_back(legalList[i]);
     }
 }
 
@@ -646,6 +921,7 @@ void Board::makeMove(Move move)
 
     // Clear all Pins and Checks before re-calculating moves
     clearAllConditions();
+    syncBitboardsFromBoard();
 
     // Update the possible moves of the color that just moved
     calculateAllMoves(fen.activeColor);
@@ -719,6 +995,7 @@ void Board::undoMove()
 
     // Clear all Pins and Checks before re-calculating moves
     clearAllConditions();
+    syncBitboardsFromBoard();
 
     // Recalculate the Enemies moves
     calculateAllMoves(Chess::enemy[fen.activeColor]);
@@ -742,7 +1019,7 @@ GameResults Board::checkEndgame()
     if (moves->empty())
     {
         // Check if the current color is in check
-        if (!checkPaths->empty())
+        if (isInCheck(fen.activeColor))
         {
             // CheckMate
             if (fen.activeColor == WHITE)

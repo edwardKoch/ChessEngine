@@ -163,6 +163,10 @@ public:
     bool isInCheck(Colors color) const;
     Squares getKingSquare(Colors color) const;
 
+    // Bitboard move generation
+    void generatePseudoLegalMoves(MoveList& moveList, Colors color) const;
+    void generateLegalMoves(MoveList& moveList, Colors color);
+
 private:
     // Allow a chess Game object to access the board directly
     friend class Game;
@@ -247,6 +251,9 @@ private:
     // @parameters: None
     // @return: None
     void processEndgame();
+
+    // @purpose: Synchronizes pieceBB, colorBB, and currentState from legacy board[64] and fen
+    void syncBitboardsFromBoard();
 };
 
 #endif // BOARD_H

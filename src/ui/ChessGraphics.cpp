@@ -13,7 +13,6 @@
 #include "ChessGraphics.h"
 #include "core/Logger.h"
 #include "core/Move.h"
-#include "pieces/Piece.h"
 
 // Default Constructor
 ChessGraphics::ChessGraphics()
@@ -67,13 +66,13 @@ sf::Vector2f ChessGraphics::squareToMouse(Squares sq)
 }
 
 // @purpose: Draws the Chess Board and Pieces
-// @parameters: Board Object, Current piece to draw around
+// @parameters: Board Object, Selected square to draw around
 // @return: None
-void ChessGraphics::drawGame(Board* board, Piece* currentPiece)
+void ChessGraphics::drawGame(Board* board, Squares selectedSquare)
 {
     window->clear();
     drawBoard();
-    drawHighlights(board, currentPiece);
+    drawHighlights(board, selectedSquare);
     drawMarkings();
     drawPieces(board->getCharBoard());
     window->display();
@@ -297,9 +296,9 @@ void ChessGraphics::drawPieces(const char* board)
 }
 
 // @purpose: Draws highlighted squares for potential moves
-// @parameters: Board Object, Current piece to draw around
+// @parameters: Board Object, Selected square to draw around
 // @return: None
-void ChessGraphics::drawHighlights(Board* board, Piece* currentPiece)
+void ChessGraphics::drawHighlights(Board* board, Squares selectedSquare)
 {
     // Highlight the last move
     mvVector* moveHistory = board->getMoveHistory();
@@ -334,26 +333,28 @@ void ChessGraphics::drawHighlights(Board* board, Piece* currentPiece)
         }
     }
 
-    // Highlight the current piece, if there is one
-    if (currentPiece == 0) return;
+    // Highlight the selected square, if there is one
+    if (selectedSquare == INVALID) return;
 
     sf::Color currentPieceColor = sf::Color(50, 225, 75);
-    highlightSquares[currentPiece->getPos()].setFillColor(currentPieceColor);
-    window->draw(highlightSquares[currentPiece->getPos()]);
+    highlightSquares[selectedSquare].setFillColor(currentPieceColor);
+    window->draw(highlightSquares[selectedSquare]);
 
     const char* charBoard = board->getCharBoard();
-    mvVector* moves = currentPiece->getMoves();
+    mvVector* moves = board->getAllMoves(board->getFen()->activeColor);
 
-    // Draw all current moves
+    // Draw all current moves for the selected square
     if (!moves->empty())
     {
         sf::Color emptySquare = sf::Color(50, 180, 225);
         sf::Color takenSquare = sf::Color(255, 50, 50);
 
-        mvVector::iterator it = moves->begin();
-
-        for (it = moves->begin(); it != moves->end(); ++it)
+        for (mvVector::iterator it = moves->begin(); it != moves->end(); ++it)
         {
+            if (it->start != selectedSquare)
+            {
+                continue;
+            }
             if (charBoard[it->end] == '-')
             {
                 highlightSquares[it->end].setFillColor(emptySquare);

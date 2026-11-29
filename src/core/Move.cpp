@@ -13,20 +13,35 @@
 
 #include "core/Logger.h"
 #include "Move.h"
-#include "pieces/Piece.h"
+
+namespace {
+char pieceTypeToChar(PieceTypes pt)
+{
+    switch (pt)
+    {
+        case PAWN:   return 'P';
+        case KNIGHT: return 'N';
+        case BISHOP: return 'B';
+        case ROOK:   return 'R';
+        case QUEEN:  return 'Q';
+        case KING:   return 'K';
+        default:     return '?';
+    }
+}
+}
 
 // Default Constructor
 Move::Move()
-    : pieceMoved(0),
+    : pieceMoved(NUM_PIECES),
+      colorMoved(WHITE),
       start(INVALID),
       end(INVALID),
       rankDisambig(0),
       fileDisambig(0),
-      pieceCaptured(0),
+      pieceCaptured(NUM_PIECES),
       isEnPassant(false),
-      pieceCastled(0),
       castledFrom(INVALID),
-      piecePromoted(0),
+      piecePromoted(NUM_PIECES),
       targetPromotion('\0'),
       oldFen()
 {
@@ -45,12 +60,12 @@ Move::~Move()
 void Move::printMove(bool newline)
 {
     // Print the move number if white
-    if (pieceMoved->getColor() == WHITE)
+    if (colorMoved == WHITE)
     {
         Logger::log("%i. ", oldFen.fullmoveNumber);
     }
     // Handle Castles specially
-    if (pieceCastled != 0)
+    if (castledFrom != INVALID)
     {
         // Print Kingside Castle
         if (start < end)
@@ -76,14 +91,14 @@ void Move::printMove(bool newline)
     }
     
     // For non-pawns, print the character id of the piece
-    if (pieceMoved->getType() != PAWN)
+    if (pieceMoved != PAWN)
     {
-        Logger::log("%c", toupper(pieceMoved->getCharId()));
+        Logger::log("%c", pieceTypeToChar(pieceMoved));
     }
     else
     {
         // for Pawn captures, print the file identifier first
-        if (pieceCaptured != 0)
+        if (pieceCaptured != NUM_PIECES)
         {
             Logger::log("%c", tolower(Chess::File[start % Chess::NumFiles]));
         }
@@ -102,7 +117,7 @@ void Move::printMove(bool newline)
     }
 
     // If there was a capture, print an 'x'
-    if (pieceCaptured != 0)
+    if (pieceCaptured != NUM_PIECES)
     {
         Logger::log("x");
     }
@@ -118,9 +133,9 @@ void Move::printMove(bool newline)
     }
 
     // If there was a pawn promotion, specify the piece chose
-    if (piecePromoted != 0)
+    if (piecePromoted != NUM_PIECES)
     {
-        Logger::log("=%c", toupper(piecePromoted->getCharId()));
+        Logger::log("=%c", pieceTypeToChar(piecePromoted));
     }
 
     // Print a newline or space
@@ -139,13 +154,11 @@ void Move::printMove(bool newline)
 // @return: None
 void Move::printDebug(bool newline)
 {
-    Logger::log("PieceMoved:\n");
-    pieceMoved->printPiece();
+    Logger::log("PieceMoved: %i (Color: %i)\n", pieceMoved, colorMoved);
     Logger::log("Start: %s\n", Chess::SquareChars[start]);
     Logger::log("End: %s\n", Chess::SquareChars[end]);
     Logger::log("PieceCaptured: %i\n", pieceCaptured);
     Logger::log("isEnPassant: %i\n", isEnPassant);
-    Logger::log("pieceCastled: %i\n", pieceCastled);
     Logger::log("castledFrom: %i\n", castledFrom);
     Logger::log("piecePromoted: %i\n", piecePromoted);
     Logger::log("targetPromotion: %c\n", targetPromotion);

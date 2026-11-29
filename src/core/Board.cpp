@@ -12,23 +12,15 @@
 #include <iostream>
 #include <vector>
 
-#include "pieces/Bishop.h"
 #include "Board.h"
 #include "core/ChessTypes.h"
 #include "core/Logger.h"
-#include "pieces/Pawn.h"
-#include "pieces/Piece.h"
-#include "pieces/King.h"
-#include "pieces/Knight.h"
-#include "pieces/Queen.h"
-#include "pieces/Rook.h"
 
 // @purpose: Construct and initalize all pieces on the board
 // @parameters: string fen that holds a fen position of a board
 // @return: None
 Board::Board(const char *fenString)
-    : board{0},
-      charBoard(new char[Chess::NumRanks * Chess::NumFiles]),
+    : charBoard(new char[Chess::NumRanks * Chess::NumFiles]),
       fen(fenString),
       gameStatus(IN_PROGRESS),
       moveHistory(),
@@ -56,14 +48,6 @@ Board::Board(const char *fenString)
 // Default Destructor
 Board::~Board()
 {
-    for (int i = 0; i < 64; ++i)
-    {
-        if (board[i] != nullptr)
-        {
-            delete board[i];
-            board[i] = nullptr;
-        }
-    }
     if (charBoard != nullptr)
     {
         delete[] charBoard;
@@ -106,64 +90,50 @@ void Board::initializeBoard()
             switch (fen.piecePlacement[index])
             {
             case 'r':
-                board[boardIndex] = new Rook(BLACK, (Squares)boardIndex);
                 pType = ROOK; pColor = BLACK;
                 break;
 
             case 'R':
-                board[boardIndex] = new Rook(WHITE, (Squares)boardIndex);
                 pType = ROOK; pColor = WHITE;
                 break;
 
             case 'n':
-                board[boardIndex] = new Knight(BLACK, (Squares)boardIndex);
                 pType = KNIGHT; pColor = BLACK;
                 break;
 
             case 'N':
-                board[boardIndex] = new Knight(WHITE, (Squares)boardIndex);
                 pType = KNIGHT; pColor = WHITE;
                 break;
 
             case 'b':
-                board[boardIndex] = new Bishop(BLACK, (Squares)boardIndex);
                 pType = BISHOP; pColor = BLACK;
                 break;
 
             case 'B':
-                board[boardIndex] = new Bishop(WHITE, (Squares)boardIndex);
                 pType = BISHOP; pColor = WHITE;
                 break;
 
             case 'q':
-                board[boardIndex] = new Queen(BLACK, (Squares)boardIndex);
                 pType = QUEEN; pColor = BLACK;
                 break;
 
             case 'Q':
-                board[boardIndex] = new Queen(WHITE, (Squares)boardIndex);
                 pType = QUEEN; pColor = WHITE;
                 break;
 
             case 'k':
-                board[boardIndex] = new King(BLACK, (Squares)boardIndex);
-                BlackKing = board[boardIndex];
                 pType = KING; pColor = BLACK;
                 break;
 
             case 'K':
-                board[boardIndex] = new King(WHITE, (Squares)boardIndex);
-                WhiteKing = board[boardIndex];
                 pType = KING; pColor = WHITE;
                 break;
 
             case 'p':
-                board[boardIndex] = new Pawn(BLACK, (Squares)boardIndex);
                 pType = PAWN; pColor = BLACK;
                 break;
 
             case 'P':
-                board[boardIndex] = new Pawn(WHITE, (Squares)boardIndex);
                 pType = PAWN; pColor = WHITE;
                 break;
 
@@ -275,22 +245,6 @@ Squares Board::getKingSquare(Colors color) const {
 }
 
 void Board::syncBitboardsFromBoard() {
-    for (int i = 0; i < NUM_PIECES; ++i) {
-        pieceBB[i] = 0ULL;
-    }
-    colorBB[WHITE] = 0ULL;
-    colorBB[BLACK] = 0ULL;
-
-    for (int sq = A8; sq <= H1; ++sq) {
-        if (board[sq] != nullptr) {
-            PieceTypes pt = board[sq]->getType();
-            Colors c = board[sq]->getColor();
-            Bitboard mask = 1ULL << sq;
-            pieceBB[pt] |= mask;
-            colorBB[c] |= mask;
-        }
-    }
-
     currentState.castlingRights = 0;
     if (fen.kingCastleWhite)  currentState.castlingRights |= (1 << 0);
     if (fen.queenCastleWhite) currentState.castlingRights |= (1 << 1);
@@ -310,7 +264,8 @@ void Board::generatePseudoLegalMoves(MoveList& moveList, Colors color) const {
         Move m;
         m.start = start;
         m.end = end;
-        m.pieceMoved = board[start];
+        m.pieceMoved = getPieceTypeAt(start);
+        m.colorMoved = color;
         m.targetPromotion = promo;
         m.isEnPassant = isEp;
         moveList.add(m);
@@ -590,14 +545,8 @@ void Board::printBoardToConsole()
         {
             Logger::log("%c |", Chess::Rank[square / Chess::NumRanks]);
         }
-        if (board[square] == 0)
-        {
-            Logger::log(" -");
-        }
-        else
-        {
-            Logger::log(" %c", board[square]->getCharId());
-        }
+        char pc = getPieceCharAt((Squares)square);
+        Logger::log(" %c", pc);
         if ((square + 1) % Chess::NumRanks == 0)
         {
             Logger::log("\n");
@@ -616,13 +565,10 @@ void Board::printBoardToConsole()
 // @return: None
 void Board::printAllMoves(Colors turn)
 {
-    for (int square = A8; square <= H1; ++square)
+    mvVector* moves = getAllMoves(turn);
+    for (Move& m : *moves)
     {
-        if (board[square] != 0)
-        {
-            board[square]->calculateMoves(this, turn);
-            board[square]->printMoves();
-        }
+        m.printMove(false);
     }
     Logger::log("\n");
 }
@@ -636,7 +582,7 @@ void Board::printMoveHistory(bool newline)
     for (mvVector::iterator it = moveHistory.begin(); it != moveHistory.end(); ++it)
     {
         it->printMove(false);
-        if (it->pieceMoved->getColor() == BLACK && newline)
+        if (it->colorMoved == BLACK && newline)
         {
             Logger::log("\n");
         }
@@ -796,29 +742,6 @@ std::vector<sqVector> *Board::getCheckPaths(Colors king)
     else
     {
         return &blackCheckPaths;
-    }
-}
-
-// @purpose: Get a reference to a piece on the board
-// @parameters: Square where the piece is
-// @return: Piece reference
-Piece *Board::getPieceAt(Squares pos)
-{
-    return board[pos];
-}
-
-// @purpose: Get a reference to the king of a given color
-// @parameters: Color of the King
-// @return: Piece reference
-Piece *Board::getKing(Colors color)
-{
-    if (color == WHITE)
-    {
-        return WhiteKing;
-    }
-    else
-    {
-        return BlackKing;
     }
 }
 
@@ -1092,9 +1015,9 @@ GameResults Board::checkEndgame()
         --it;
 
         // Captures, Pawn Moves, and Castles reset the repetition rule
-        if (it->pieceMoved->getType() == PAWN ||
-            it->pieceCastled != 0 ||
-            it->pieceCaptured != 0)
+        if (it->pieceMoved == PAWN ||
+            it->castledFrom != INVALID ||
+            it->pieceCaptured != NUM_PIECES)
         {
             break;
         }
@@ -1116,215 +1039,6 @@ GameResults Board::checkEndgame()
     }
 
     return IN_PROGRESS;
-}
-
-// @purpose: Moves a piece from one square to another
-// @parameters: Square start position, Square end position
-// @return: None
-void Board::movePiece(Squares start, Squares end)
-{
-    // Check if the moving piece is a pawn
-    if (tolower(board[start]->getCharId()) == 'p')
-    {
-        // Reset the Halfmove Clock
-        fen.halfmoveClock = 0;
-    }
-    // Move the piece from the starting positon to the ending position
-    board[start]->makeMove(end);
-    board[end] = board[start];
-    board[start] = 0;
-
-    // Increment the halfmove clock after every move
-    fen.halfmoveClock += 1;
-
-    // Increment the Full move clock after every Block moves
-    if (fen.activeColor == BLACK)
-    {
-        fen.fullmoveNumber += 1;
-    }
-}
-
-// @purpose: Handle all En Passant Actions
-// @parameters: Move object to update
-// @return: None
-void Board::checkEnPassant(Move *move)
-{
-    // Handle En Passant Captures
-    if (move->end == fen.enPassantTarget)
-    {
-        if (fen.activeColor == WHITE &&
-            move->pieceMoved->getCharId() == 'P')
-        {
-            move->pieceCaptured = board[(move->end + 8)];
-            board[(move->end + 8)] = 0;
-        }
-        else if (move->pieceMoved->getCharId() == 'p')
-        {
-            move->pieceCaptured = board[(move->end - 8)];
-            board[(move->end - 8)] = 0;
-        }
-    }
-
-    // Track En Passant Squares
-    if (move->pieceMoved->getCharId() == 'p' &&
-        abs(move->start - move->end) == 16)
-    {
-        fen.enPassantTarget = (Squares)(move->end - 8);
-    }
-    else if (move->pieceMoved->getCharId() == 'P' &&
-             abs(move->start - move->end) == 16)
-    {
-        fen.enPassantTarget = (Squares)(move->end + 8);
-    }
-    else
-    {
-        fen.enPassantTarget = INVALID;
-    }
-}
-
-// @purpose: Handle all Castling Actions
-// @parameters: Move object to update
-// @return: None
-void Board::checkCastling(Move *move)
-{
-    // Handle White Castling
-    if (move->pieceMoved->getCharId() == 'K')
-    {
-        // If a King is Moving, revoke castling rights
-        fen.kingCastleWhite = false;
-        fen.queenCastleWhite = false;
-
-        // Kingside Castling
-        if (move->start == E1 && move->end == G1)
-        {
-            move->pieceCastled = board[H1];
-            move->castledFrom = H1;
-            movePiece(H1, F1);
-        }
-        // Queenside Castling
-        else if (move->start == E1 && move->end == C1)
-        {
-            move->pieceCastled = board[A1];
-            move->castledFrom = A1;
-            movePiece(A1, D1);
-        }
-    }
-
-    // Handle Black Castling
-    if (move->pieceMoved->getCharId() == 'k')
-    {
-        // If a King is Moving, revoke castling rights
-        fen.kingCastleBlack = false;
-        fen.queenCastleBlack = false;
-
-        // Kingside Castling
-        if (move->start == E8 && move->end == G8)
-        {
-            move->pieceCastled = board[H8];
-            move->castledFrom = H8;
-            movePiece(H8, F8);
-        }
-        // Queenside Castling
-        else if (move->start == E8 && move->end == C8)
-        {
-            move->pieceCastled = board[A8];
-            move->castledFrom = A8;
-            movePiece(A8, D8);
-        }
-    }
-
-    // Revoke Castling Rights on Rook Move
-    if (move->pieceMoved->getCharId() == 'R')
-    {
-        if (move->start == A1)
-        {
-            fen.queenCastleWhite = false;
-        }
-        else if (move->start == H1)
-        {
-            fen.kingCastleWhite = false;
-        }
-    }
-    else if (move->pieceMoved->getCharId() == 'r')
-    {
-        if (move->start == A8)
-        {
-            fen.queenCastleBlack = false;
-        }
-        else if (move->start == H8)
-        {
-            fen.kingCastleBlack = false;
-        }
-    }
-}
-
-// @purpose: Promotes a Pawn that reaches the end of the board
-// @parameters: Move object to update
-// @return: None
-void Board::promotePawn(Move *move)
-{
-    // Remove the pawn from the board
-    board[move->end] = 0;
-
-    // Replace the Pawn with the Desired piece
-    switch (move->targetPromotion)
-    {
-    case 'r':
-        board[move->end] = new Rook(BLACK, move->end);
-        break;
-
-    case 'R':
-        board[move->end] = new Rook(WHITE, move->end);
-        break;
-
-    case 'n':
-        board[move->end] = new Knight(BLACK, move->end);
-        break;
-
-    case 'N':
-        board[move->end] = new Knight(WHITE, move->end);
-        break;
-
-    case 'b':
-        board[move->end] = new Bishop(BLACK, move->end);
-        break;
-
-    case 'B':
-        board[move->end] = new Bishop(WHITE, move->end);
-        break;
-
-    case 'q':
-        board[move->end] = new Queen(BLACK, move->end);
-        break;
-
-    case 'Q':
-        board[move->end] = new Queen(WHITE, move->end);
-        break;
-    }
-
-    move->piecePromoted = board[move->end];
-
-    // Update the Character Representation of the Board
-    setCharBoard();
-}
-
-// @purpose: Clears the pinnedPath from all pieces
-// @parameters: None
-// @return: None
-void Board::clearAllConditions()
-{
-    // Clear the check paths
-    whiteCheckPaths.clear();
-    blackCheckPaths.clear();
-
-    // Clear all pin paths
-    for (int square = A8; square <= H1; square++)
-    {
-        if (board[square] == 0)
-            continue;
-
-        board[square]->clearPin();
-    }
 }
 
 // @purpose: Processes all Endgame functionality

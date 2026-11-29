@@ -50,7 +50,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(SFML Catch2)
 
 # Collect all source files for main engine (excluding tests)
-file(GLOB_RECURSE CORE_SOURCES "src/core/*.cpp" "src/pieces/*.cpp" "src/ui/*.cpp" "src/tests/PerfTest.cpp" "src/main.cpp")
+file(GLOB_RECURSE CORE_SOURCES "src/core/*.cpp" "src/ui/*.cpp" "src/tests/PerfTest.cpp" "src/main.cpp")
 file(GLOB_RECURSE CORE_HEADERS "src/*.h")
 
 # Add include directories
@@ -64,7 +64,7 @@ target_link_libraries(ChessEngine PRIVATE sfml-graphics sfml-window sfml-system)
 
 # Create test executable ChessEngineTests without SFML
 file(GLOB_RECURSE TEST_SOURCES "src/tests/unit/*.cpp")
-file(GLOB_RECURSE TEST_CORE_SOURCES "src/core/*.cpp" "src/pieces/*.cpp")
+file(GLOB_RECURSE TEST_CORE_SOURCES "src/core/*.cpp")
 list(REMOVE_ITEM TEST_CORE_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/core/Game.cpp") # Exclude Game if it links UI/SFML
 
 add_executable(ChessEngineTests 

@@ -15,9 +15,6 @@
 #include "core/ChessTypes.h"
 #include "core/Fen.h"
 
-// Forward Declaration
-class Piece;
-
 class Move
 {
 public:
@@ -28,18 +25,18 @@ public:
     ~Move();
 
     // Standard Move Information
-    Piece* pieceMoved;
+    PieceTypes pieceMoved;
+    Colors colorMoved;
     Squares start;
     Squares end;
     char rankDisambig;
     char fileDisambig;
 
     // Non-Reversible Move Information
-    Piece* pieceCaptured;
+    PieceTypes pieceCaptured;
     bool isEnPassant;
-    Piece* pieceCastled;
     Squares castledFrom;
-    Piece* piecePromoted;
+    PieceTypes piecePromoted;
     char targetPromotion;
 
     // Board Information

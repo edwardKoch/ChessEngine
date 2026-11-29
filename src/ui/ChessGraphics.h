@@ -18,7 +18,6 @@
 
 // Forward Declarations
 class Board;
-class Piece;
 
 class ChessGraphics
 {
@@ -45,9 +44,9 @@ public:
     sf::Vector2f squareToMouse(Squares sq);
 
     // @purpose: Draws the Chess Board and Pieces
-    // @parameters: Board,  current piece
+    // @parameters: Board, selected square
     // @return: None
-    void drawGame(Board* board, Piece* currentPiece);
+    void drawGame(Board* board, Squares selectedSquare);
 
     // @purpose: Draws the Chess Board and Pieces
     // @parameters: Game Mode, Color Selection
@@ -129,9 +128,9 @@ private:
     void drawPieces(const char* board);
 
     // @purpose: Draws highlighted squares for potential moves
-    // @parameters: Board Object, Current piece to draw around
+    // @parameters: Board Object, Selected square to draw around
     // @return: None
-    void drawHighlights(Board* board, Piece* currentPiece);
+    void drawHighlights(Board* board, Squares selectedSquare);
 };
 
 #endif //CHESS_GRAPHICS_H

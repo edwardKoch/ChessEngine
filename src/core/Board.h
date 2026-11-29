@@ -22,9 +22,6 @@
 #include "core/Attacks.h"
 #include "core/MoveList.h"
 
-// Forward Declarations
-class Piece;
-
 class Board
 {
 public:
@@ -101,16 +98,6 @@ public:
     // @return: vector of paths from which the king is in check
     std::vector<sqVector> *getCheckPaths(Colors king);
 
-    // @purpose: Get a reference to a piece on the board
-    // @parameters: Square where the piece is
-    // @return: Piece reference
-    Piece *getPieceAt(Squares pos);
-
-    // @purpose: Get a reference to the king of a given color
-    // @parameters: Color of the King
-    // @return: Piece reference
-    Piece *getKing(Colors color);
-
     // @purpose: Calculates all moves of all pieces of one color
     // @parameters: Color of the pieces to calculate moves for
     // @return: None
@@ -170,27 +157,6 @@ public:
 private:
     // Allow a chess Game object to access the board directly
     friend class Game;
-
-    // array to hold the game state
-    Piece *board[Chess::NumRanks * Chess::NumFiles];
-    /*
-     * board is essentialy an 8x8 array that represents a chess board as depicted below
-     *   - - - - - - - -
-     * 8|r n b q k b n r |
-     * 7|p p p p p p p p |
-     * 6|. . . . . . . . |
-     * 5|. . . . . . . . |
-     * 4|. . . . . . . . |
-     * 3|. . . . . . . . |
-     * 2|P P P P P P P P |
-     * 1|R N B Q K B N R |
-     *   - - - - - - - -
-     *   A B C D E F G H
-     */
-
-    // pointer to the Kings
-    Piece *WhiteKing;
-    Piece *BlackKing;
 
     // Holds a 64-length character representation of the current game state
     char *charBoard;

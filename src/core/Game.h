@@ -18,7 +18,6 @@
 
 // Forward Declarations
 class Board;
-class Piece;
 
 class Game
 {
@@ -63,7 +62,7 @@ private:
     // Nescessary 'global' variables for passing between functions
     GameResults result;
     mvVector* currentMoves;
-    Piece* currentPiece;
+    Squares selectedSquare;
 
     // Holds a Graphics Driver to display all of the chess game
     ChessGraphics* drawer;
@@ -108,10 +107,10 @@ private:
     // @return: None
     void processRightClick(sf::Event);
 
-    // @purpose: Moves a piece to a square
-    // @parameters: Piece pointer, Square to mvoe to
+    // @purpose: Moves a piece from start square to end square
+    // @parameters: Start square, End square
     // @return: None
-    void makeMove(Piece* piece, Squares square);
+    void makeMove(Squares start, Squares end);
 };
 
 #endif //GAME_H

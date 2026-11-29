@@ -20,7 +20,6 @@
 #include "Game.h"
 #include "core/Logger.h"
 #include "core/Move.h"
-#include "pieces/Piece.h"
 
 // Default Constructor
 Game::Game()
@@ -35,7 +34,7 @@ Game::Game()
       blackAIDepth(1),
       result(IN_PROGRESS),
       currentMoves(),
-      currentPiece(0),
+      selectedSquare(INVALID),
       drawer(new ChessGraphics())
 {
 
@@ -62,7 +61,7 @@ void Game::setFen(const char* fen)
 void Game::play()
 {
     sf::RenderWindow* window = drawer->getWindow();
-    drawer->drawGame(board, currentPiece);
+    drawer->drawGame(board, selectedSquare);
 
     if (!getSettings())
     {
@@ -70,7 +69,7 @@ void Game::play()
     }
 
     // Draw the game initialy
-    drawer->drawGame(board, currentPiece);
+    drawer->drawGame(board, selectedSquare);
 
     while (window->isOpen())
     {
@@ -86,7 +85,7 @@ void Game::play()
             {
                 processMouseClick(event);
                 // Update the GUI after interaction
-                drawer->drawGame(board, currentPiece);
+                drawer->drawGame(board, selectedSquare);
             }
             // If not Mouse Pressed or window exited
             else
@@ -132,7 +131,7 @@ void Game::play()
         }
 
         // Update the GUI after each frame
-        drawer->drawGame(board, currentPiece);
+        drawer->drawGame(board, selectedSquare);
     }
 }
 
@@ -410,14 +409,27 @@ void Game::processLeftClick(sf::Event event)
     // Get the Square that was clicked on
     Squares sq = drawer->mouseToSquare(event);
 
-    // If there is a current piece selected
-    if (currentPiece != 0)
+    // If there is a current square selected
+    if (selectedSquare != INVALID)
     {
-        // Check if the mouse click is in the set of moves
-        if (currentPiece->isSquareInMoves(sq))
+        // Check if the mouse click is in the set of moves for selectedSquare
+        bool isLegalTarget = false;
+        if (currentMoves != 0)
+        {
+            for (const Move& m : *currentMoves)
+            {
+                if (m.start == selectedSquare && m.end == sq)
+                {
+                    isLegalTarget = true;
+                    break;
+                }
+            }
+        }
+
+        if (isLegalTarget)
         {
             // Make the move
-            makeMove(currentPiece, sq);
+            makeMove(selectedSquare, sq);
             result = board->getGameStatus();
             if (result != IN_PROGRESS)
             {
@@ -426,7 +438,7 @@ void Game::processLeftClick(sf::Event event)
                 board->printMoveHistory(false);
                 Logger::log("%s\n", board->getFenString());
             }
-            currentPiece = 0;
+            selectedSquare = INVALID;
             currentMoves = 0;
         }
         else
@@ -448,18 +460,15 @@ void Game::processLeftClick(sf::Event event)
 // @return: None
 void Game::selectPieceAt(Squares sq)
 {
-    currentPiece = board->getPieceAt(sq);
-    if (currentPiece != 0)
+    if (!board->isSquareEmpty(sq) && board->getPieceColorAt(sq) == board->fen.activeColor)
     {
-        // Only select pieces whos turn it is
-        if (currentPiece->getColor() != board->fen.activeColor)
-        {
-            currentPiece = 0;
-        }
-        else
-        {
-            currentMoves = currentPiece->getMoves();
-        }
+        selectedSquare = sq;
+        currentMoves = board->getAllMoves(board->fen.activeColor);
+    }
+    else
+    {
+        selectedSquare = INVALID;
+        currentMoves = 0;
     }
 }
 
@@ -478,26 +487,27 @@ void Game::processRightClick(sf::Event event)
         Logger::log("%s!\n", Chess::EndgameChars[result]);
     }
 
-    if (currentPiece != 0)
+    if (selectedSquare != INVALID)
     {
-        currentPiece = 0;
+        selectedSquare = INVALID;
         currentMoves = 0;
     }
 }
 
 // @purpose: Moves a piece to a square and update game state
-// @parameters: Piece pointer, Square to mvoe to
+// @parameters: Start square, End square to move to
 // @return: None
-void Game::makeMove(Piece* piece, Squares square)
+void Game::makeMove(Squares start, Squares square)
 {
     char pawnPromotion = '\0';
+    char pieceChar = board->getPieceCharAt(start);
     // Handle Pawn promotion
-    if (piece->getCharId() == 'P' &&
+    if (pieceChar == 'P' &&
         square >= A8 && square <= H8)
     {
         pawnPromotion = drawer->getPawnPromotionOption(board->fen.activeColor);
     }
-    else if (piece->getCharId() == 'p' &&
+    else if (pieceChar == 'p' &&
         square >= A1 && square <= H1)
     {
         pawnPromotion = static_cast<char>(tolower(drawer->getPawnPromotionOption(board->fen.activeColor)));
@@ -505,12 +515,13 @@ void Game::makeMove(Piece* piece, Squares square)
 
     // Find the Move in the Move vector
     Move move;
-    move.pieceMoved = piece;
-    move.start = piece->getPos();
+    move.pieceMoved = board->getPieceTypeAt(start);
+    move.colorMoved = board->getPieceColorAt(start);
+    move.start = start;
     move.end = square;
     move.targetPromotion = pawnPromotion;
 
-    mvVector* moves = board->getAllMoves(piece->getColor());
+    mvVector* moves = board->getAllMoves(move.colorMoved);
     mvVector::iterator it = std::find(moves->begin(), moves->end(), move);
     if (it != moves->end())
     {

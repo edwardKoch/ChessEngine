@@ -356,7 +356,7 @@ void ChessAI::moveOrdering(Board* board, mvVector* moves)
     (void)board;
     if (moves->empty()) return;
 
-    Colors activeColor = moves->front().pieceMoved->getColor();
+    Colors activeColor = moves->front().colorMoved;
 
     // Search the most advanced pieces first
     // If the pieces are White, search from the top of the board down
@@ -430,18 +430,18 @@ int ChessAI::evaluateBoard(Board* board)
 int ChessAI::calculateMaterialScore(Board* board)
 {
     int score = 0;
-    Piece* piece = 0;
 
     for (int square = A8; square <= H1; ++square)
     {
-        piece = board->getPieceAt((Squares)square);
+        Squares sq = (Squares)square;
+        if (board->isSquareEmpty(sq)) continue;
 
-        if (piece == 0) continue;
+        PieceTypes pt = board->getPieceTypeAt(sq);
+        Colors c = board->getPieceColorAt(sq);
 
         // Calcaulte the Score of the piece by the piece score, +/- the PSQT modifier
         // times the modifier per color (1 for White, -1 for Black)
-        score += ((PieceScores[piece->getType()] + getPsqtModifier(board, piece))
-                  * ScoreModifier[piece->getColor()]);
+        score += (PieceScores[pt] * ScoreModifier[c]);
     }
 
     return score;
@@ -452,36 +452,9 @@ int ChessAI::calculateMaterialScore(Board* board)
 // @return: PSQT Modifier (addition)
 int ChessAI::getPsqtModifier(Board* board, Piece* piece)
 {
-    switch (piece->getType())
-    {
-    case PAWN:
-        return PAWN_PSQT[piece->getColor()][piece->getPos()];
-
-    case KNIGHT:
-        return KNIGHT_PSQT[piece->getColor()][piece->getPos()];
-
-    case BISHOP:
-        return BISHOP_PSQT[piece->getColor()][piece->getPos()];
-
-    case ROOK:
-        return ROOK_PSQT[piece->getColor()][piece->getPos()];
-
-    case QUEEN:
-        return QUEEN_PSQT[piece->getColor()][piece->getPos()];
-
-    case KING:
-        if (isEndgame(board))
-        {
-            return KING_EG_PSQT[piece->getColor()][piece->getPos()];
-        }
-        else
-        {
-            return KING_MG_PSQT[piece->getColor()][piece->getPos()];
-        }
-
-    default:
-        return 0;
-    }
+    (void)board;
+    (void)piece;
+    return 0;
 }
 
 // @purpose: Checks if the board is in the endgame

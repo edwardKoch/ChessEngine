@@ -43,6 +43,7 @@ if ($env:VCPKG_ROOT) {
 
 Write-Host "Configuring CMake..." -ForegroundColor Cyan
 & $CMakePath @CMakeArgs
+if ($LASTEXITCODE -ne 0) { Write-Error "CMake configuration failed with exit code $LASTEXITCODE"; exit $LASTEXITCODE }
 
 if ($CleanApp) {
     Write-Host "Cleaning application targets (ChessEngine & ChessEngineTests)..." -ForegroundColor Cyan
@@ -54,5 +55,6 @@ if ($CleanApp) {
 
 Write-Host "Building ChessEngine ($Configuration)..." -ForegroundColor Cyan
 & $CMakePath --build build --config $Configuration
+if ($LASTEXITCODE -ne 0) { Write-Error "Build failed with exit code $LASTEXITCODE"; exit $LASTEXITCODE }
 
 Write-Host "Build complete! Executable located at: build/$Configuration/ChessEngine.exe" -ForegroundColor Green

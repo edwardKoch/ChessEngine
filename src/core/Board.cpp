@@ -22,7 +22,6 @@
 #include "pieces/Knight.h"
 #include "pieces/Queen.h"
 #include "pieces/Rook.h"
-#include "Zobrist.h"
 
 // @purpose: Construct and initalize all pieces on the board
 // @parameters: string fen that holds a fen position of a board
@@ -38,7 +37,10 @@ Board::Board(const char *fenString)
       whiteProtecting(),
       blackProtecting(),
       whiteCheckPaths(),
-      blackCheckPaths()
+      blackCheckPaths(),
+      pieceBB{},
+      colorBB{},
+      currentState{0, INVALID, 0, NUM_PIECES, 0ULL}
 {
     initializeBoard();
     setCharBoard();
@@ -80,6 +82,8 @@ void Board::initializeBoard()
     }
     colorBB[WHITE] = 0ULL;
     colorBB[BLACK] = 0ULL;
+    currentState.capturedPiece = NUM_PIECES;
+    currentState.zobristKey = 0ULL;
 
     int index = -1;
     int boardIndex = -1;

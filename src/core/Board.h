@@ -163,15 +163,6 @@ public:
     bool isInCheck(Colors color) const;
     Squares getKingSquare(Colors color) const;
 
-
-    // @purpose: Get the current Zobrist key of the board state
-    // @return: 64-bit Zobrist key
-    uint64_t getZobristKey();
-
-    // @purpose: Computes the initial Zobrist hash of the board
-    // @return: 64-bit Zobrist hash
-    uint64_t computeZobristKey();
-
 private:
     // Allow a chess Game object to access the board directly
     friend class Game;

@@ -6,6 +6,10 @@ namespace Attacks {
     static Bitboard pawnAttacks[2][64];
 
     void initAttacks() {
+        static bool initialized = false;
+        if (initialized) return;
+        initialized = true;
+
         // Knight attacks
         int knightMoves[8][2] = {
             {-2, -1}, {-2, 1}, {-1, -2}, {-1, 2},

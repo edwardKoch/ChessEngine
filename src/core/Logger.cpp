@@ -1,6 +1,6 @@
 //-------------------------------------------------------
 //
-// File: Logger.h
+// File: Logger.cpp
 // Author: Edward Koch
 // Description: Holds the Definitions of Logger class
 //

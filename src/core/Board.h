@@ -137,47 +137,116 @@ public:
     // @parameters: None
     // @return: A new board object representing the exact state
     Board *clone();
-    // Inline bitboard query helpers
+    // ----- Inline Bitboard Query Helpers -----
+
+    // @purpose: Returns a bitboard with bits set for every occupied square (both colors).
+    // @return: Bitboard - union of white and black color bitboards
     inline Bitboard getOccupied() const { return colorBB[WHITE] | colorBB[BLACK]; }
+
+    // @purpose: Returns a bitboard with bits set for every square occupied by pieces of color 'c'.
+    // @parameters: c - WHITE or BLACK
+    // @return: Bitboard of all squares occupied by color 'c'
     inline Bitboard getOccupied(Colors c) const { return colorBB[c]; }
+
+    // @purpose: Returns the piece type occupying square 'sq', or NUM_PIECES if empty.
+    // @parameters: sq - the square to query
+    // @return: PieceTypes - type of piece on the square, or NUM_PIECES if vacant
     PieceTypes getPieceTypeAt(Squares sq) const;
+
+    // @purpose: Returns the color of the piece occupying square 'sq'.
+    //           Undefined behaviour if the square is empty; check isSquareEmpty first.
+    // @parameters: sq - the square to query
+    // @return: Colors - WHITE or BLACK
     Colors getPieceColorAt(Squares sq) const;
+
+    // @purpose: Returns the FEN character for the piece on 'sq' (e.g. 'K', 'q', 'P').
+    //           Returns '-' if the square is empty.
+    //           Uppercase = White piece, lowercase = Black piece.
+    // @parameters: sq - the square to query
+    // @return: char - piece character or '-'
     char getPieceCharAt(Squares sq) const;
+
+    // @purpose: Returns true if no piece occupies square 'sq'.
+    // @parameters: sq - the square to query
+    // @return: bool - true when the square is empty
     bool isSquareEmpty(Squares sq) const;
 
-    // Attack and check query declarations
+    // ----- Attack and Check Query Declarations -----
+
+    // @purpose: Returns true if square 'sq' is attacked by any piece of color 'byColor'.
+    //           Uses bitboard attack lookups for all piece types simultaneously.
+    // @parameters: sq      - the square to test
+    //              byColor - the attacking color (WHITE or BLACK)
+    // @return: bool - true if 'sq' is attacked by 'byColor'
     bool isSquareAttacked(Squares sq, Colors byColor) const;
+
+    // @purpose: Returns true if the king of 'color' is currently in check.
+    //           Locates the king square, then checks if it is attacked by the enemy.
+    // @parameters: color - the color of the king to test (WHITE or BLACK)
+    // @return: bool - true if the king is in check
     bool isInCheck(Colors color) const;
+
+    // @purpose: Returns the square index of the king belonging to 'color'.
+    //           Returns INVALID if no king is found (should not occur in a valid position).
+    // @parameters: color - WHITE or BLACK
+    // @return: Squares - square index of the king, or INVALID
     Squares getKingSquare(Colors color) const;
 
-    // Bitboard move generation
+    // ----- Bitboard Move Generation -----
+
+    // @purpose: Generates all pseudo-legal moves for 'color' into 'moveList'.
+    //           Pseudo-legal moves are moves that are geometrically correct but may
+    //           leave the king in check. Use generateLegalMoves for fully validated moves.
+    //           This function is const because it does not modify board state.
+    // @parameters: moveList - [out] MoveList to populate with pseudo-legal moves
+    //              color    - the side whose moves to generate (WHITE or BLACK)
+    // @return: None
     void generatePseudoLegalMoves(MoveList& moveList, Colors color) const;
+
+    // @purpose: Generates all fully legal moves for 'color' into 'moveList'.
+    //           Internally generates pseudo-legal moves and filters out those that
+    //           leave the king in check by temporarily applying and reverting each move.
+    // @parameters: moveList - [out] MoveList to populate with legal moves
+    //              color    - the side whose moves to generate (WHITE or BLACK)
+    // @return: None
     void generateLegalMoves(MoveList& moveList, Colors color);
 
 private:
     // Allow a chess Game object to access the board directly
     friend class Game;
 
-    // Holds a 64-length character representation of the current game state
+    // 64-element character array representing board state; updated by setCharBoard()
+    // Index 0 = A8, index 63 = H1. Uppercase = white piece, lowercase = black.
     char *charBoard;
 
-    // Holds the Game state of the board
+    // FEN object storing the full game state (active color, castling, en passant, clocks)
     Fen fen;
+
+    // Current Zobrist hash of the board position (used for TT lookup and repetition)
     uint64_t zobristKey;
 
+    // Current game result (IN_PROGRESS until a terminal condition is detected)
     GameResults gameStatus;
 
-    // Holds the move history for this board
+    // Ordered list of all moves played since the board was constructed
     mvVector moveHistory;
 
-    // Holds all the possible moves for a given color
+    // All currently legal moves for white (recalculated each turn)
     mvVector whiteMoves;
-    // Bitboard state representation
-    Bitboard pieceBB[NUM_PIECES]; // PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING
-    Bitboard colorBB[2];          // WHITE, BLACK
+
+    // ----- Bitboard State Representation -----
+    // pieceBB[type]  - bitboard with one bit set per square occupied by that piece type
+    Bitboard pieceBB[NUM_PIECES]; // Indexed as: PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING
+    // colorBB[color] - bitboard with one bit set per square occupied by that color's pieces
+    Bitboard colorBB[2];          // Indexed as: WHITE (0), BLACK (1)
+
+    // Stack of saved StateInfo structs, one pushed per makeMove and popped per undoMove
     std::vector<StateInfo> stateHistory;
+
+    // The board's active state (castling rights, ep square, fifty-move clock, etc.)
     StateInfo currentState;
 
+    // All currently legal moves for black (recalculated each turn)
     mvVector blackMoves;
 
     // Holds all the squares that a given color is protecting

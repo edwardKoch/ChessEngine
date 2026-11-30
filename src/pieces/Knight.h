@@ -1,8 +1,10 @@
 //-------------------------------------------------------
 //
-// File: Piece.h
+// File: Knight.h
 // Author: Edward Koch
-// Description: Holds the definition of the Piece Class
+// Description: Holds the declaration of the Knight class.
+//              Knights move in an 'L'-shape: two squares in one direction
+//              and one square perpendicular. They can jump over other pieces.
 //
 // Revision History
 // Author    Date    Description

@@ -1,6 +1,6 @@
 //-------------------------------------------------------
 //
-// File: Fen.h
+// File: Fen.cpp
 // Author: Edward Koch
 // Description: Holds the definition of the Fen Class
 //
@@ -152,9 +152,11 @@ void Fen::parseFen(const char* fenString)
     }
 }
 
-// @purpose: Constructs a FEN based on the current state of the variables
-// @parameters: const char* fen representation of the pieces
-// @return: const char* Fen String
+// @purpose: Constructs a full FEN string from the given piece placement string and
+//           the current member state (activeColor, castling rights, en passant, clocks),
+//           storing the result in this->fen and this->piecePlacement.
+// @parameters: pieces - FEN piece placement string (e.g. "rnbqkbnr/pppppppp/...")
+// @return: const char* - currently returns nullptr (0); callers read this->fen directly
 const char* Fen::constructFen(const char* pieces)
 {
     int fenIndex = -1;

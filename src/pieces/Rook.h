@@ -1,8 +1,12 @@
 //-------------------------------------------------------
 //
-// File: Piece.h
+// File: Rook.h
 // Author: Edward Koch
-// Description: Holds the definition of the Piece Class
+// Description: Holds the declaration of the Rook class.
+//              Rooks slide orthogonally any number of squares along the four
+//              cardinal rays (up, down, left, right), stopping when they hit
+//              the board edge or an occupied square (capturing if enemy).
+//              Movement is delegated to SlidingPiece::calculateSlidingMoves().
 //
 // Revision History
 // Author    Date    Description

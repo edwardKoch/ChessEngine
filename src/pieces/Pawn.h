@@ -1,8 +1,11 @@
 //-------------------------------------------------------
 //
-// File: Piece.h
+// File: Pawn.h
 // Author: Edward Koch
-// Description: Holds the definition of the Piece Class
+// Description: Holds the declaration of the Pawn class.
+//              Pawns move forward one square (or two from their starting rank),
+//              capture diagonally, may execute en passant captures, and promote
+//              to another piece type upon reaching the opposing back rank.
 //
 // Revision History
 // Author    Date    Description

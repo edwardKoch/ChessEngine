@@ -1,8 +1,11 @@
 //-------------------------------------------------------
 //
-// File: Piece.h
+// File: Queen.h
 // Author: Edward Koch
-// Description: Holds the definition of the Piece Class
+// Description: Holds the declaration of the Queen class.
+//              Queens combine the movement of a rook and bishop: they slide
+//              along all eight rays (four orthogonal + four diagonal) any number
+//              of squares. Movement is delegated to SlidingPiece::calculateSlidingMoves().
 //
 // Revision History
 // Author    Date    Description

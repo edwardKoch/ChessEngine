@@ -42,17 +42,20 @@ public:
     // Board Information
     Fen oldFen;
 
-    // @purpose: Prints the move in algebraic notation
-    // @parameters: None
+    // @purpose: Prints the move in standard algebraic notation (SAN) via Logger.
+    // @parameters: newline - true to append a newline after the move, false for a space
     // @return: None
     void printMove(bool newline);
 
-    // @purpose: Prints the move in algebraic notation
-    // @parameters: None
+    // @purpose: Prints all internal fields of the Move object for debugging via Logger.
+    // @parameters: newline - true to append a newline at the end, false for a space
     // @return: None
     void printDebug(bool newline);
 
-    // Comparator function
+    // @purpose: Compares two Move objects for equality based on pieceMoved, start,
+    //           end, and targetPromotion.
+    // @parameters: m - the Move to compare against
+    // @return: bool - true if the moves represent the same piece movement and promotion
     bool operator == (const Move& m);
 
 private:

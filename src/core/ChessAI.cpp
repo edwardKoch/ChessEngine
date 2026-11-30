@@ -1,8 +1,8 @@
 //-------------------------------------------------------
 //
-// File: ChessAI.h
+// File: ChessAI.cpp
 // Author: Edward Koch
-// Description: Holds the declaration of the ChessAI Class
+// Description: Holds the definitions of the ChessAI Class
 //
 // Revision History
 // Author    Date    Description
@@ -21,6 +21,10 @@
 #include "pieces/Piece.h"
 
 // Default Constructor
+// @purpose: Constructs the ChessAI with the specified playing color and search depth.
+//           Seeds the random number generator for any randomized tiebreak logic.
+// @parameters: colorIn - the color this AI plays (WHITE or BLACK)
+//              depthIn - the base search depth (number of half-moves / plies to search)
 ChessAI::ChessAI(Colors colorIn, int depthIn)
     : DEPTH(depthIn),
       nodesSearched(0),
@@ -43,9 +47,19 @@ void ChessAI::setDepth(int strength)
     DEPTH = strength;
 }
 
-// @purpose: Get the Best move for a given color
-// @parameters: Board object
-// @return: The best move to make
+// @purpose: Finds and returns the best move for 'color' on the given board.
+//           Implements parallel root-move evaluation:
+//             1. Retrieves and move-orders all legal moves for 'color'.
+//             2. Partitions moves into chunks, one chunk per hardware thread.
+//             3. Each thread independently clones the board and evaluates its chunk
+//                by calling evaluateRootMove(), which calls the PV miniMax internally.
+//             4. Results are aggregated: the move with the best evaluation (max for
+//                WHITE, min for BLACK) is selected as the best move.
+//           The principal variation (PV) is logged and stored in lastPV for use
+//           as a move-ordering hint in the following turn.
+// @parameters: boardIn - the current board position to search from
+//              color   - the color making the move (WHITE or BLACK)
+// @return: Move - the best move found within DEPTH plies of search
 Move ChessAI::getBestMove(Board* boardIn, Colors color)
 {
     // Store the best possible move
@@ -149,9 +163,26 @@ Move ChessAI::getBestMove(Board* boardIn, Colors color)
     return bestPath.variation.front();
 }
 
-// @purpose: Calculate the move score recursively using the MiniMax algorithm with AlphaBeta Pruning
-// @parameters: Board* board, int depth to search, Color to represent Min(Black) and Max(White)
-// @return: score of board after N moves
+// @purpose: Principal-Variation (PV) miniMax — recursively searches the game tree
+//           using the minimax algorithm with alpha-beta pruning, tracking the full
+//           move sequence (variation) that leads to the best evaluation.
+//
+//           WHITE is the maximizing player (seeks highest score).
+//           BLACK is the minimizing player (seeks lowest score).
+//           Alpha-beta pruning cuts off branches that cannot improve the current best:
+//             - Alpha cutoff (beta <= alpha) in white's subtree: remaining moves skipped
+//             - Beta  cutoff (beta <= alpha) in black's subtree: remaining moves skipped
+//
+//           The best variation is stored by prepending 'moveBefore' to the child's variation,
+//           building a full PV from root to leaf.
+//
+// @parameters: board      - the board to search from (mutated via make/undo, restored on return)
+//              moveBefore - the move that led to this board state (prepended to the PV)
+//              depth      - remaining depth to search (0 = evaluate leaf node)
+//              alpha      - best score WHITE can guarantee so far (initially INT_MIN)
+//              beta       - best score BLACK can guarantee so far (initially INT_MAX)
+//              color      - the side to move at this node (WHITE or BLACK)
+// @return: pvNode - the best evaluation score and the full principal variation found
 ChessAI::pvNode ChessAI::miniMax(Board* board, Move moveBefore, int depth, int alpha, int beta, Colors color)
 {
     pvNode myNode;
@@ -259,9 +290,21 @@ ChessAI::pvNode ChessAI::miniMax(Board* board, Move moveBefore, int depth, int a
     }
 }
 
-// @purpose: Calculate the move score recursively using the MiniMax algorithm with AlphaBeta Pruning
-// @parameters: Board* board, int depth to search, Color to represent Min(Black) and Max(White)
-// @return: Node of the best move and it's evaluation
+// @purpose: Score-only miniMax — a faster variant that returns only the numeric evaluation
+//           without tracking the principal variation. Used internally for recursive calls
+//           within the parallel evaluateRootMove worker, since the variation is already
+//           recorded by the PV miniMax at the top level.
+//
+//           Implements the same alpha-beta pruning logic as the PV variant:
+//             WHITE maximizes; BLACK minimizes. Branches that cannot improve alpha/beta
+//             are pruned immediately.
+//
+// @parameters: board - the board to search from (mutated via make/undo, restored on return)
+//              depth - remaining depth to search (0 = evaluate leaf node)
+//              alpha - best score WHITE can guarantee so far
+//              beta  - best score BLACK can guarantee so far
+//              color - the side to move at this node (WHITE or BLACK)
+// @return: int - the best evaluation score reachable from this position
 int ChessAI::miniMax(Board* board, int depth, int alpha, int beta, Colors color)
 {
     // Track how many nodes are being searched
@@ -348,8 +391,20 @@ int ChessAI::miniMax(Board* board, int depth, int alpha, int beta, Colors color)
     }
 }
 
-// @purpose: Orders the moves for a best-first search
-// @parameters: Board* board, List of moves to order
+// @purpose: Reorders 'moves' to improve alpha-beta pruning efficiency (best-first search).
+//           Better move ordering leads to more beta-cutoffs and therefore fewer nodes searched.
+//
+//           Current ordering heuristics applied in sequence:
+//             1. Direction bias: Black moves are reversed so they are searched from the
+//                most advanced pieces first (from Black's rank-7 side downward), mirroring
+//                White's natural A8→H1 generation order.
+//             2. PV move priority: moves that appeared in the principal variation from the
+//                previous search iteration (lastPV) are moved to the front of the list.
+//                This exploits the iterative-deepening insight that the PV from depth N-1
+//                is likely a good guess for the best move at depth N.
+//
+// @parameters: board - the current board (unused currently, reserved for future heuristics)
+//              moves - [in/out] pointer to the move vector to reorder in place
 // @return: None
 void ChessAI::moveOrdering(Board* board, mvVector* moves)
 {
@@ -439,8 +494,8 @@ int ChessAI::calculateMaterialScore(Board* board)
         PieceTypes pt = board->getPieceTypeAt(sq);
         Colors c = board->getPieceColorAt(sq);
 
-        // Calcaulte the Score of the piece by the piece score, +/- the PSQT modifier
-        // times the modifier per color (1 for White, -1 for Black)
+        // Add this piece's material value, multiplied by the color's sign modifier:
+        // +PieceScore for white pieces, -PieceScore for black pieces
         score += (PieceScores[pt] * ScoreModifier[c]);
     }
 

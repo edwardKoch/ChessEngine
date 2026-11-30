@@ -1,8 +1,12 @@
 //-------------------------------------------------------
 //
-// File: Piece.h
+// File: King.h
 // Author: Edward Koch
-// Description: Holds the definition of the Piece Class
+// Description: Holds the declaration of the King class.
+//              The King moves one square in any direction and may castle
+//              with a rook when certain conditions are met (king and rook have
+//              not moved, intervening squares are empty, and the king does not
+//              pass through or land on an attacked square).
 //
 // Revision History
 // Author    Date    Description

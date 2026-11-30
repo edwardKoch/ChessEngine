@@ -1,6 +1,6 @@
 //-------------------------------------------------------
 //
-// File: Move.h
+// File: Move.cpp
 // Author: Edward Koch
 // Description: Holds the definition of the Move Class
 //
@@ -15,6 +15,9 @@
 #include "Move.h"
 
 namespace {
+// @purpose: Converts a PieceTypes enum value to its uppercase algebraic notation character.
+// @parameters: pt - piece type enum
+// @return: char - 'P', 'N', 'B', 'R', 'Q', 'K', or '?' if invalid
 char pieceTypeToChar(PieceTypes pt)
 {
     switch (pt)
@@ -149,8 +152,8 @@ void Move::printMove(bool newline)
     }
 }
 
-// @purpose: Prints the move in algebraic notation
-// @parameters: None
+// @purpose: Prints all internal fields of the Move object for debugging via Logger.
+// @parameters: newline - true to append a newline at the end, false for a space
 // @return: None
 void Move::printDebug(bool newline)
 {
@@ -174,7 +177,10 @@ void Move::printDebug(bool newline)
     }
 }
 
-// Comparator function
+// @purpose: Compares two Move objects for equality based on pieceMoved, start,
+//           end, and targetPromotion.
+// @parameters: m - the Move to compare against
+// @return: bool - true if the moves represent the same piece movement and promotion
 bool Move::operator == (const Move& m) 
 {
     return (m.pieceMoved == pieceMoved &&

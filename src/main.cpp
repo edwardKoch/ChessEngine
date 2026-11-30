@@ -18,6 +18,9 @@
 #include "core/Logger.h"
 #include "tests/PerfTest.h"
 
+// @purpose: Prints command-line usage instructions and available flags to stdout.
+// @parameters: progName - executable name (argv[0]) used in usage examples
+// @return: None
 void printUsage(const char* progName)
 {
     std::cout << "ChessEngine Usage:\n"
@@ -27,6 +30,12 @@ void printUsage(const char* progName)
               << "  " << progName << " --help       Display this help message\n";
 }
 
+// @purpose: Program entry point. Parses optional CLI flags (--perft, --fen, --help)
+//           for headless benchmarking, or launches the interactive SFML GUI game loop
+//           when invoked with no arguments.
+// @parameters: argc - argument count
+//              argv - argument vector
+// @return: int - 0 on success, 1 on invalid CLI arguments
 int main(int argc, char* argv[])
 {
     if (argc > 1)

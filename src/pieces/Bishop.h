@@ -1,8 +1,12 @@
 //-------------------------------------------------------
 //
-// File: Piece.h
+// File: Bishop.h
 // Author: Edward Koch
-// Description: Holds the definition of the Piece Class
+// Description: Holds the declaration of the Bishop class.
+//              Bishops slide diagonally any number of squares along the four
+//              diagonal rays (up-left, up-right, down-left, down-right), stopping
+//              when they hit the board edge or an occupied square (capturing if enemy).
+//              Movement is delegated to SlidingPiece::calculateSlidingMoves().
 //
 // Revision History
 // Author    Date    Description

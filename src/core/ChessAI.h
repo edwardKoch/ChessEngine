@@ -35,6 +35,10 @@ public:
         int eval;
         mvVector variation;
 
+        /**
+         * @brief Default-constructs a pvNode with zero evaluation and an empty variation.
+         * @note Initializes eval to 0 and default-constructs variation.
+         */
         pvNode() : eval(0), variation() { ; }
     };
 
@@ -46,24 +50,47 @@ public:
         mvVector variation;
     };
 
+    /**
+     * @brief Constructs a ChessAI instance with the given playing color and search depth.
+     * @param colorIn Side the AI plays (WHITE or BLACK).
+     * @param depthIn Base search depth in plies.
+     * @note Initializes nodesSearched to 0 and seeds the C RNG via srand(time(NULL)).
+     */
     ChessAI(Colors colorIn, int depthIn);
 
-    // Default Destructor
+    /**
+     * @brief Destroys the ChessAI instance.
+     * @note Default empty destructor; no dynamic resources are owned directly.
+     */
     ~ChessAI();
 
-    // @purpose: Sets the depth of the AI
-    // @parameters: Depth of AI
-    // @return: None
+    /**
+     * @brief Sets the base search depth used by getBestMove().
+     * @param strength Search depth in plies assigned to DEPTH.
+     * @note Mutates the internal DEPTH configuration.
+     */
     void setDepth(int strength);
 
-    // @purpose: Get the Best move for a given color
-    // @parameters: Board object
-    // @return: The best move to make
+    /**
+     * @brief Searches in parallel across root moves and returns the best move for the given color.
+     * @param boardIn Pointer to the current Board position to search from.
+     * @param color Side to move (WHITE maximizes, BLACK minimizes).
+     * @return Move Best move at the front of the selected principal variation.
+     * @note Logs search stats, updates lastPV for next-turn move ordering, and resets nodesSearched to 0.
+     */
     Move getBestMove(Board *boardIn, Colors color);
 
-    // @purpose: Helper for worker threads to evaluate a root move
-    // @parameters: Board* rootBoard, Move move, int depth, int alpha, int beta, Colors nextColor
-    // @return: Resulting evaluation and variation
+    /**
+     * @brief Evaluates a single root move on an isolated board clone for worker threads.
+     * @param rootBoard Pointer to the root Board position to clone.
+     * @param move Root Move candidate to play and evaluate.
+     * @param depth Remaining search depth after the root move.
+     * @param alpha Initial alpha bound passed to miniMax().
+     * @param beta Initial beta bound passed to miniMax().
+     * @param nextColor Side to move after playing move.
+     * @return RootMoveTask Struct holding the root move, its score, and its principal variation.
+     * @note Clones rootBoard, plays move, calls PV miniMax(), and deletes the cloned Board before returning.
+     */
     RootMoveTask evaluateRootMove(Board *rootBoard, Move move, int depth, int alpha, int beta, Colors nextColor);
 
 private:
@@ -79,59 +106,102 @@ private:
     // Stores the PV from last search
     mvVector lastPV;
 
-    // @purpose: Calculate the move score recursively using the MiniMax algorithm with AlphaBeta Pruning
-    // @parameters: Board* board, int depth to search, Color to represent Min(Black) and Max(White)
-    // @return: Node of the best move and it's evaluation
+    /**
+     * @brief Recursively searches the game tree with alpha-beta pruning and builds the principal variation.
+     * @param board Pointer to the Board to search from (mutated via makeMove/undoMove).
+     * @param moveBefore Move that led to the current board state, prepended to the returned variation.
+     * @param depth Remaining search depth in plies (leaf evaluation when depth <= 0).
+     * @param alpha Best guaranteed score for maximizing WHITE.
+     * @param beta Best guaranteed score for minimizing BLACK.
+     * @param color Side to move at this search node (WHITE or BLACK).
+     * @return ChessAI::pvNode Best evaluation score and corresponding move sequence from this node.
+     * @note Increments atomic nodesSearched on entry; evaluates board at depth <= 0 or non-IN_PROGRESS status.
+     */
     ChessAI::pvNode miniMax(Board* board, Move moveBefore, int depth, int alpha, int beta, Colors color);
 
-    // @purpose: Calculate the move score recursively using the MiniMax algorithm with AlphaBeta Pruning
-    // @parameters: Board* board, int depth to search, Color to represent Min(Black) and Max(White)
-    // @return: Node of the best move and it's evaluation
+    /**
+     * @brief Score-only recursive alpha-beta minimax search without principal-variation tracking.
+     * @param board Pointer to the Board to search from (mutated via makeMove/undoMove).
+     * @param depth Remaining search depth in plies (leaf evaluation when depth <= 0).
+     * @param alpha Best guaranteed score for maximizing WHITE.
+     * @param beta Best guaranteed score for minimizing BLACK.
+     * @param color Side to move at this search node (WHITE or BLACK).
+     * @return int Best evaluation score reachable from this position.
+     * @note Increments atomic nodesSearched on entry; currently unreferenced by public search entry points.
+     */
     int miniMax(Board* board, int depth, int alpha, int beta, Colors color);
 
-    // @purpose: Orders the moves for a best-first search
-    // @parameters: Board* board, List of moves to order
-    // @return: None
+    /**
+     * @brief Reorders candidate moves in place to improve alpha-beta pruning efficiency.
+     * @param board Pointer to the current Board (unused in current implementation).
+     * @param moves Pointer to the move vector to reorder in place.
+     * @note Reverses Black's move list and moves any entries matching lastPV to the front.
+     */
     void moveOrdering(Board* board, mvVector *moves);
 
-    // @purpose: Calculate the score for a given board
-    // @parameters: Board* board
-    // @return: score for the position
+    /**
+     * @brief Computes a static heuristic score for the given board position from White's perspective.
+     * @param board Pointer to the Board to evaluate.
+     * @return int Composite score (positive favors White, negative favors Black).
+     * @note Sums material, protection, check, and endgame score components.
+     */
     int evaluateBoard(Board* board);
 
-    // @purpose: Calculate the Material Score for a position
-    // @parameters: Board* board
-    // @return: material score for the position
+    /**
+     * @brief Calculates net material score across all 64 squares.
+     * @param board Pointer to the Board to evaluate.
+     * @return int Material balance (positive favors White, negative favors Black).
+     * @note Iterates A8..H1 and sums PieceScores[pt] * ScoreModifier[c] for occupied squares.
+     */
     int calculateMaterialScore(Board* board);
 
-    // @purpose: Get the PIece Square Table Modifier for a given piece
-    // @parameters: Board* board, Pice object to evaluate
-    // @return: PSQT Modifier (addition)
+    /**
+     * @brief Placeholder for computing a piece-square table evaluation modifier for a piece.
+     * @param board Pointer to the Board being evaluated (unused).
+     * @param piece Pointer to the Piece being evaluated (unused).
+     * @return int Always returns 0 in the current implementation.
+     * @note Stubbed method reserved for future PSQT evaluation.
+     */
     int getPsqtModifier(Board* board, Piece *piece);
 
-    // @purpose: Checks if the board is in the endgame
-    // @parameters: Board* board
-    // @return: true if endgame, false otherwise
+    /**
+     * @brief Checks whether the board position qualifies as an endgame.
+     * @param board Pointer to the Board to inspect.
+     * @return bool True if neither 'Q' nor 'q' is present in charBoard, false otherwise.
+     * @note Scans all 64 entries of board->getCharBoard() for queens.
+     */
     bool isEndgame(Board* board);
 
-    // @purpose: Calculate the Mobility Score for a position
-    // @parameters: Board* board
-    // @return: Mobility score for the position
+    /**
+     * @brief Calculates the mobility score difference between White and Black legal moves.
+     * @param board Pointer to the Board to evaluate.
+     * @return int Signed mobility score scaled by MOBILITY_SCORE.
+     * @note Invokes getAllMoves() for both WHITE and BLACK, which recalculates each side's legal moves.
+     */
     int calculateMobilityScore(Board* board);
 
-    // @purpose: Calculate the Protection Score for a position
-    // @parameters: Board* board
-    // @return: Protection score for the position
+    /**
+     * @brief Placeholder for computing piece-protection evaluation score.
+     * @param board Pointer to the Board being evaluated (unused).
+     * @return int Always returns 0 in the current implementation.
+     * @note Stubbed method reserved for future friendly-piece protection scoring.
+     */
     int calculateProtectionScore(Board* board);
 
-    // @purpose: Calculate the Check Score for a position
-    // @parameters: Board* board
-    // @return: Check score for the position
+    /**
+     * @brief Calculates a bonus or penalty if either king has recorded check paths.
+     * @param board Pointer to the Board to inspect.
+     * @return int CHECK_SCORE if Black check paths are non-empty, -CHECK_SCORE if White check paths are non-empty, else 0.
+     * @note Queries board->getCheckPaths() for BLACK first, then WHITE.
+     */
     int calculateCheckScore(Board* board);
 
-    // @purpose: Calculate the Endgame Score for a position
-    // @parameters: Board* board
-    // @return: Endgame score for the position
+    /**
+     * @brief Computes a terminal score adjustment based on the board's game status.
+     * @param board Pointer to the Board to inspect.
+     * @return int WIN_SCORE for WHITE_WIN, -WIN_SCORE for BLACK_WIN, scaled DRAW_SCORE for draws, or 0 if IN_PROGRESS.
+     * @note Multiplies DRAW_SCORE by ScoreModifier[activeColor] for non-win terminal states.
+     */
     int calculateEndgameScore(Board* board);
 };
 

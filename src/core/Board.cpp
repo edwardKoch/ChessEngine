@@ -18,7 +18,7 @@
 
 /**
  * @brief Constructs and initializes a Board object from a FEN string.
- * @param fenString FEN string representing the initial board state.
+ * @param fen FEN string representing the initial board state.
  * @note Initializes attack tables, piece bitboards, state variables, calculates initial legal moves, and checks for endgame conditions.
  */
 Board::Board(const char *fenString)
@@ -57,6 +57,7 @@ Board::Board(const char *fenString)
  */
 Board::~Board()
 {
+    // Release dynamically allocated 64-byte character board buffer if still owned
     if (charBoard != nullptr)
     {
         delete[] charBoard;
@@ -171,13 +172,14 @@ void Board::initializeBoard()
         }
     }
 
-    // Set initial castling rights bits
+    // Map FEN castling booleans into the 4-bit castlingRights mask
     currentState.castlingRights = 0;
     if (fen.kingCastleWhite)  currentState.castlingRights |= (1 << 0);
     if (fen.queenCastleWhite) currentState.castlingRights |= (1 << 1);
     if (fen.kingCastleBlack)  currentState.castlingRights |= (1 << 2);
     if (fen.queenCastleBlack) currentState.castlingRights |= (1 << 3);
 
+    // Copy en passant square and halfmove clock from parsed FEN state
     currentState.epSquare = (Squares)fen.enPassantTarget;
     currentState.fiftyMoveRule = fen.halfmoveClock;
 }
@@ -189,6 +191,7 @@ void Board::initializeBoard()
  * @note Probes piece bitboards after verifying occupancy mask for speed.
  */
 PieceTypes Board::getPieceTypeAt(Squares sq) const {
+    // Build single-bit mask for the queried square
     uint64_t mask = (1ULL << sq);
     // Return NUM_PIECES early if target square is unoccupied
     if (!(getOccupied() & mask)) return NUM_PIECES;
@@ -226,6 +229,7 @@ char Board::getPieceCharAt(Squares sq) const {
     if (type == NUM_PIECES) return '-';
     Colors color = getPieceColorAt(sq);
     char c = '-';
+    // Map internal piece enum to lowercase FEN character
     switch (type) {
         case PAWN:   c = 'p'; break;
         case KNIGHT: c = 'n'; break;
@@ -246,6 +250,7 @@ char Board::getPieceCharAt(Squares sq) const {
  * @note Performs bitwise test against combined board occupancy mask.
  */
 bool Board::isSquareEmpty(Squares sq) const {
+    // Test whether the square's bit is clear in the combined occupancy bitboard
     return (getOccupied() & (1ULL << sq)) == 0;
 }
 
@@ -257,6 +262,7 @@ bool Board::isSquareEmpty(Squares sq) const {
  * @note Performs reverse attack generation from target square against enemy bitboards.
  */
 bool Board::isSquareAttacked(Squares sq, Colors byColor) const {
+    // Derive defender color so pawn reverse-attack lookup faces the attacking side
     Colors enemyColor   = byColor;
     Colors friendlyColor = (byColor == WHITE) ? BLACK : WHITE;
 
@@ -321,27 +327,31 @@ Squares Board::getKingSquare(Colors color) const {
  * @note Updates currentState field values directly from internal Fen struct attributes.
  */
 void Board::syncBitboardsFromBoard() {
+    // Rebuild 4-bit castling rights mask from parsed FEN booleans
     currentState.castlingRights = 0;
     if (fen.kingCastleWhite)  currentState.castlingRights |= (1 << 0);  // Bit 0: white king-side
     if (fen.queenCastleWhite) currentState.castlingRights |= (1 << 1);  // Bit 1: white queen-side
     if (fen.kingCastleBlack)  currentState.castlingRights |= (1 << 2);  // Bit 2: black king-side
     if (fen.queenCastleBlack) currentState.castlingRights |= (1 << 3);  // Bit 3: black queen-side
+    // Synchronize en passant target and fifty-move clock from FEN
     currentState.epSquare = (Squares)fen.enPassantTarget;
     currentState.fiftyMoveRule = fen.halfmoveClock;
 }
 
 /**
  * @brief Generates all pseudo-legal moves for the specified color into moveList.
- * @param moveList Output MoveList vector populated with pseudo-legal moves.
+ * @param moveList Output MoveList populated with pseudo-legal moves.
  * @param color Side (WHITE or BLACK) whose moves to generate.
  * @note Generates geometrically valid moves including castling and promotions without verifying self-check.
  */
 void Board::generatePseudoLegalMoves(MoveList& moveList, Colors color) const {
+    // Partition board occupancy into friendly, enemy, combined occupied, and empty bitboards
     Bitboard friendly = colorBB[color];
     Bitboard enemy = colorBB[color ^ 1];
     Bitboard occupied = friendly | enemy;
     Bitboard empty = ~occupied;
 
+    // Helper to construct and append a Move entry to moveList
     auto addMove = [&](Squares start, Squares end, char promo = '\0', bool isEp = false) {
         Move m;
         m.start = start;
@@ -353,6 +363,7 @@ void Board::generatePseudoLegalMoves(MoveList& moveList, Colors color) const {
         moveList.add(m);
     };
 
+    // Helper to emit all four promotion options (Q, R, B, N) in the side's case
     auto addPromotions = [&](Squares start, Squares end) {
         if (color == WHITE) {
             addMove(start, end, 'Q');
@@ -370,15 +381,19 @@ void Board::generatePseudoLegalMoves(MoveList& moveList, Colors color) const {
     // 1. Pawns
     Bitboard pawns = pieceBB[PAWN] & friendly;
     if (color == WHITE) {
+        // Rank 2 bitmask (squares A2..H2, indices 48..55) for double-push eligibility
         const Bitboard rank2 = 0x00FF000000000000ULL;
         while (pawns) {
             Squares sq = (Squares)BitboardUtils::popLSB(pawns);
+            // Single push advances White pawns north by one rank (-8)
             int to = sq - 8;
             if (to >= 0 && (empty & (1ULL << to))) {
                 if (to < 8) {
+                    // Reaching rank 8 (0..7) triggers pawn promotion
                     addPromotions(sq, (Squares)to);
                 } else {
                     addMove(sq, (Squares)to);
+                    // Allow two-square push from rank 2 when intermediate and target squares are empty
                     if ((1ULL << sq) & rank2) {
                         int to2 = sq - 16;
                         if (empty & (1ULL << to2)) {
@@ -388,6 +403,7 @@ void Board::generatePseudoLegalMoves(MoveList& moveList, Colors color) const {
                 }
             }
 
+            // Intersect diagonal pawn attack mask with enemy occupancy for captures
             Bitboard attacks = Attacks::getPawnAttacks(WHITE, sq) & enemy;
             while (attacks) {
                 Squares capSq = (Squares)BitboardUtils::popLSB(attacks);
@@ -398,6 +414,7 @@ void Board::generatePseudoLegalMoves(MoveList& moveList, Colors color) const {
                 }
             }
 
+            // Generate en passant capture if the active ep square is attacked by this pawn
             if (currentState.epSquare != INVALID) {
                 Bitboard epBB = Attacks::getPawnAttacks(WHITE, sq) & (1ULL << currentState.epSquare);
                 if (epBB) {
@@ -406,15 +423,19 @@ void Board::generatePseudoLegalMoves(MoveList& moveList, Colors color) const {
             }
         }
     } else {
+        // Rank 7 bitmask (squares A7..H7, indices 8..15) for double-push eligibility
         const Bitboard rank7 = 0x000000000000FF00ULL;
         while (pawns) {
             Squares sq = (Squares)BitboardUtils::popLSB(pawns);
+            // Single push advances Black pawns south by one rank (+8)
             int to = sq + 8;
             if (to <= H1 && (empty & (1ULL << to))) {
                 if (to >= 56) {
+                    // Reaching rank 1 (56..63) triggers pawn promotion
                     addPromotions(sq, (Squares)to);
                 } else {
                     addMove(sq, (Squares)to);
+                    // Allow two-square push from rank 7 when intermediate and target squares are empty
                     if ((1ULL << sq) & rank7) {
                         int to2 = sq + 16;
                         if (empty & (1ULL << to2)) {
@@ -424,6 +445,7 @@ void Board::generatePseudoLegalMoves(MoveList& moveList, Colors color) const {
                 }
             }
 
+            // Intersect diagonal pawn attack mask with enemy occupancy for captures
             Bitboard attacks = Attacks::getPawnAttacks(BLACK, sq) & enemy;
             while (attacks) {
                 Squares capSq = (Squares)BitboardUtils::popLSB(attacks);
@@ -434,6 +456,7 @@ void Board::generatePseudoLegalMoves(MoveList& moveList, Colors color) const {
                 }
             }
 
+            // Generate en passant capture if the active ep square is attacked by this pawn
             if (currentState.epSquare != INVALID) {
                 Bitboard epBB = Attacks::getPawnAttacks(BLACK, sq) & (1ULL << currentState.epSquare);
                 if (epBB) {
@@ -447,6 +470,7 @@ void Board::generatePseudoLegalMoves(MoveList& moveList, Colors color) const {
     Bitboard knights = pieceBB[KNIGHT] & friendly;
     while (knights) {
         Squares sq = (Squares)BitboardUtils::popLSB(knights);
+        // Exclude squares occupied by friendly pieces from precomputed knight attacks
         Bitboard targets = Attacks::getKnightAttacks(sq) & ~friendly;
         while (targets) {
             addMove(sq, (Squares)BitboardUtils::popLSB(targets));
@@ -457,6 +481,7 @@ void Board::generatePseudoLegalMoves(MoveList& moveList, Colors color) const {
     Bitboard bishops = pieceBB[BISHOP] & friendly;
     while (bishops) {
         Squares sq = (Squares)BitboardUtils::popLSB(bishops);
+        // Compute diagonal sliding rays blocked by occupied squares, excluding friendly blockers
         Bitboard targets = Attacks::getBishopAttacks(sq, occupied) & ~friendly;
         while (targets) {
             addMove(sq, (Squares)BitboardUtils::popLSB(targets));
@@ -467,6 +492,7 @@ void Board::generatePseudoLegalMoves(MoveList& moveList, Colors color) const {
     Bitboard rooks = pieceBB[ROOK] & friendly;
     while (rooks) {
         Squares sq = (Squares)BitboardUtils::popLSB(rooks);
+        // Compute orthogonal sliding rays blocked by occupied squares, excluding friendly blockers
         Bitboard targets = Attacks::getRookAttacks(sq, occupied) & ~friendly;
         while (targets) {
             addMove(sq, (Squares)BitboardUtils::popLSB(targets));
@@ -477,6 +503,7 @@ void Board::generatePseudoLegalMoves(MoveList& moveList, Colors color) const {
     Bitboard queens = pieceBB[QUEEN] & friendly;
     while (queens) {
         Squares sq = (Squares)BitboardUtils::popLSB(queens);
+        // Combine diagonal and orthogonal sliding rays, excluding friendly blockers
         Bitboard targets = Attacks::getQueenAttacks(sq, occupied) & ~friendly;
         while (targets) {
             addMove(sq, (Squares)BitboardUtils::popLSB(targets));
@@ -487,12 +514,15 @@ void Board::generatePseudoLegalMoves(MoveList& moveList, Colors color) const {
     Bitboard kings = pieceBB[KING] & friendly;
     if (kings) {
         Squares sq = (Squares)BitboardUtils::getLSB(kings);
+        // Generate single-step king moves to squares not occupied by friendly pieces
         Bitboard targets = Attacks::getKingAttacks(sq) & ~friendly;
         while (targets) {
             addMove(sq, (Squares)BitboardUtils::popLSB(targets));
         }
 
+        // Check White castling rights, empty intermediate squares, and non-attacked transit path
         if (color == WHITE && sq == E1) {
+            // White kingside (bit 0): F1, G1 empty and E1, F1, G1 safe
             if ((currentState.castlingRights & 1) &&
                 (empty & ((1ULL << F1) | (1ULL << G1))) == ((1ULL << F1) | (1ULL << G1)) &&
                 !isSquareAttacked(E1, BLACK) &&
@@ -500,6 +530,7 @@ void Board::generatePseudoLegalMoves(MoveList& moveList, Colors color) const {
                 !isSquareAttacked(G1, BLACK)) {
                 addMove(E1, G1);
             }
+            // White queenside (bit 1): D1, C1, B1 empty and E1, D1, C1 safe
             if ((currentState.castlingRights & 2) &&
                 (empty & ((1ULL << D1) | (1ULL << C1) | (1ULL << B1))) == ((1ULL << D1) | (1ULL << C1) | (1ULL << B1)) &&
                 !isSquareAttacked(E1, BLACK) &&
@@ -508,6 +539,7 @@ void Board::generatePseudoLegalMoves(MoveList& moveList, Colors color) const {
                 addMove(E1, C1);
             }
         } else if (color == BLACK && sq == E8) {
+            // Black kingside (bit 2): F8, G8 empty and E8, F8, G8 safe
             if ((currentState.castlingRights & 4) &&
                 (empty & ((1ULL << F8) | (1ULL << G8))) == ((1ULL << F8) | (1ULL << G8)) &&
                 !isSquareAttacked(E8, WHITE) &&
@@ -515,6 +547,7 @@ void Board::generatePseudoLegalMoves(MoveList& moveList, Colors color) const {
                 !isSquareAttacked(G8, WHITE)) {
                 addMove(E8, G8);
             }
+            // Black queenside (bit 3): D8, C8, B8 empty and E8, D8, C8 safe
             if ((currentState.castlingRights & 8) &&
                 (empty & ((1ULL << D8) | (1ULL << C8) | (1ULL << B8))) == ((1ULL << D8) | (1ULL << C8) | (1ULL << B8)) &&
                 !isSquareAttacked(E8, WHITE) &&
@@ -528,11 +561,12 @@ void Board::generatePseudoLegalMoves(MoveList& moveList, Colors color) const {
 
 /**
  * @brief Generates all strictly legal moves for the specified color into moveList.
- * @param moveList Output MoveList vector populated with legal moves.
+ * @param moveList Output MoveList populated with strictly legal moves.
  * @param color Side (WHITE or BLACK) whose moves to generate.
  * @note Filters pseudo-legal moves by testing whether execution leaves friendly king in check.
  */
 void Board::generateLegalMoves(MoveList& moveList, Colors color) {
+    // Generate candidate pseudo-legal moves before filtering out self-checks
     MoveList pseudoMoves;
     generatePseudoLegalMoves(pseudoMoves, color);
 
@@ -541,6 +575,7 @@ void Board::generateLegalMoves(MoveList& moveList, Colors color) {
     for (int i = 0; i < pseudoMoves.size(); ++i) {
         const Move& m = pseudoMoves[i];
 
+        // Copy bitboards locally so move legality can be tested without mutating Board state
         Bitboard tmpPieceBB[NUM_PIECES];
         Bitboard tmpColorBB[2];
         for (int p = 0; p < NUM_PIECES; ++p) {
@@ -553,9 +588,11 @@ void Board::generateLegalMoves(MoveList& moveList, Colors color) {
         Bitboard fromMask = 1ULL << m.start;
         Bitboard toMask = 1ULL << m.end;
 
+        // Clear the moving piece from its origin square
         tmpPieceBB[movedType] ^= fromMask;
         tmpColorBB[color] ^= fromMask;
 
+        // Remove captured piece (en passant pawn sits one rank behind destination)
         if (m.isEnPassant) {
             Squares capSq = (color == WHITE) ? (Squares)(m.end + 8) : (Squares)(m.end - 8);
             Bitboard capMask = 1ULL << capSq;
@@ -567,6 +604,7 @@ void Board::generateLegalMoves(MoveList& moveList, Colors color) {
             tmpColorBB[enemyColor] ^= toMask;
         }
 
+        // Place promoted piece or original piece onto the destination square
         if (m.targetPromotion != '\0') {
             PieceTypes promoType = QUEEN;
             switch (m.targetPromotion) {
@@ -582,6 +620,7 @@ void Board::generateLegalMoves(MoveList& moveList, Colors color) {
         }
         tmpColorBB[color] |= toMask;
 
+        // Relocate the rook when simulating a castling move
         if (movedType == KING) {
             if (m.start == E1 && m.end == G1) {
                 Bitboard rookMask = (1ULL << H1) | (1ULL << F1);
@@ -602,6 +641,7 @@ void Board::generateLegalMoves(MoveList& moveList, Colors color) {
             }
         }
 
+        // Locate friendly king on simulated bitboards and test all enemy attack rays
         Bitboard kingBB = tmpPieceBB[KING] & tmpColorBB[color];
         if (!kingBB) {
             continue;
@@ -616,6 +656,7 @@ void Board::generateLegalMoves(MoveList& moveList, Colors color) {
             ((Attacks::getBishopAttacks(kingSq, tmpOccupied) & (tmpPieceBB[BISHOP] | tmpPieceBB[QUEEN]) & tmpColorBB[enemyColor]) != 0) ||
             ((Attacks::getRookAttacks(kingSq, tmpOccupied) & (tmpPieceBB[ROOK] | tmpPieceBB[QUEEN]) & tmpColorBB[enemyColor]) != 0);
 
+        // Keep move only if friendly king is not left in check
         if (!inCheck) {
             moveList.add(m);
         }
@@ -713,7 +754,7 @@ Fen *Board::getFen()
 /**
  * @brief Retrieves the current game status enum value.
  * @return GameResults Returns IN_PROGRESS, WHITE_WIN, BLACK_WIN, DRAW_STALEMATE, DRAW_50MOVES, or DRAW_REPETITION.
- * @note Reflects the game result cached in currentState or evaluated by checkEndgame().
+ * @note Returns the cached gameStatus member, updated by processEndgame().
  */
 GameResults Board::getGameStatus()
 {
@@ -733,6 +774,7 @@ const char *Board::getPiecePlacement()
     int emptySquares = 0;
     int fenIndex = 0;
 
+    // Helper to flush consecutive empty squares as a single FEN digit ('1'-'8')
     auto appendEmptySquares = [&](int &count) {
         if (count > 0)
         {
@@ -757,6 +799,7 @@ const char *Board::getPiecePlacement()
         char pc = getPieceCharAt((Squares)square);
         if (pc == '-')
         {
+            // Accumulate empty squares until a piece or board end is reached
             emptySquares++;
 
             if (square == H1)
@@ -766,9 +809,11 @@ const char *Board::getPiecePlacement()
         }
         else if (emptySquares > 0)
         {
+            // Flush accumulated empty-square count before writing the piece character
             appendEmptySquares(emptySquares);
         }
 
+        // Write non-empty piece character to the FEN placement buffer
         if (pc != '-')
         {
             piecePlacement[fenIndex++] = pc;
@@ -791,6 +836,7 @@ const char *Board::getPiecePlacement()
  */
 const char *Board::getFenString()
 {
+    // Sync currentState castling flags, ep target, and halfmove clock into internal Fen before formatting
     fen.kingCastleWhite = (currentState.castlingRights & 1) != 0;
     fen.queenCastleWhite = (currentState.castlingRights & 2) != 0;
     fen.kingCastleBlack = (currentState.castlingRights & 4) != 0;
@@ -801,30 +847,38 @@ const char *Board::getFenString()
     return fen.fen;
 }
 
-// @purpose: Gets the 64-length character array that represents the board state
-// @parameters: None
-// @return: const char* char representation
+/**
+ * @brief Returns a pointer to the 64-character array representing board square contents.
+ * @return const char* Array of 64 characters (A8=0 to H1=63) representing pieces or empty squares.
+ * @note Character array is updated by setCharBoard() after move execution.
+ */
 const char *Board::getCharBoard()
 {
     return charBoard;
 }
 
-// @purpose: Generates a 64-length character array that represents the board state
-// @parameters: None
-// @return: const char* char representation
+/**
+ * @brief Populates the internal charBoard array by querying piece characters for all 64 squares.
+ * @note Synchronizes 64-element character array with current bitboard piece layout.
+ */
 void Board::setCharBoard()
 {
+    // Populate each square of charBoard with its FEN piece character or '-'
     for (int square = A8; square <= H1; ++square)
     {
         charBoard[square] = getPieceCharAt((Squares)square);
     }
 }
 
-// @purpose: Tells the board that a king is in check from a piece
-// @parameters: Path from checker to king, color of king
-// @return: None
+/**
+ * @brief Adds a ray path of square indices responsible for putting the specified king in check.
+ * @param checkPath Vector of square indices from checking piece to king.
+ * @param king Color of the king currently under check (WHITE or BLACK).
+ * @note Appends path vector to whiteCheckPaths or blackCheckPaths.
+ */
 void Board::addCheckPath(sqVector checkPath, Colors king)
 {
+    // Append the checking ray path to the corresponding king's check-path list
     if (king == WHITE)
     {
         whiteCheckPaths.push_back(checkPath);
@@ -835,11 +889,15 @@ void Board::addCheckPath(sqVector checkPath, Colors king)
     }
 }
 
-// @purpose: Gets all of the check paths from an enemy to a king
-// @parameters: Color of king
-// @return: vector of paths from which the king is in check
+/**
+ * @brief Returns a pointer to the vector of check paths for the specified king color.
+ * @param king Color of the king (WHITE or BLACK).
+ * @return std::vector<sqVector>* Pointer to vector containing check ray square paths.
+ * @note Used to determine check evasion blocking and capture targets.
+ */
 std::vector<sqVector> *Board::getCheckPaths(Colors king)
 {
+    // Select check-path vector corresponding to the queried king color
     if (king == WHITE)
     {
         return &whiteCheckPaths;
@@ -850,17 +908,22 @@ std::vector<sqVector> *Board::getCheckPaths(Colors king)
     }
 }
 
-// @purpose: Calculates all moves of all pieces of one color
-// @parameters: Color of the pieces to calculate moves for
-// @return: None
+/**
+ * @brief Calculates and updates all legal moves for the given color, and clears its protected-squares list.
+ * @param pieceColor Color of pieces (WHITE or BLACK) to generate moves for.
+ * @note Clears previous move and protection vectors, calls generateLegalMoves(), and populates whiteMoves or blackMoves.
+ */
 void Board::calculateAllMoves(Colors pieceColor)
 {
+    // Select destination move and protection vectors for the requested side
     mvVector *moves = (pieceColor == WHITE) ? &whiteMoves : &blackMoves;
     sqVector *protects = (pieceColor == WHITE) ? &whiteProtecting : &blackProtecting;
 
+    // Reset cached move and protection lists before recomputing
     moves->clear();
     protects->clear();
 
+    // Generate bitboard-validated legal moves and copy them into the persistent vector
     MoveList legalList;
     generateLegalMoves(legalList, pieceColor);
     moves->reserve(legalList.size());
@@ -870,11 +933,15 @@ void Board::calculateAllMoves(Colors pieceColor)
     }
 }
 
-// @purpose: Get all moves of all pieces of one color
-// @parameters: Color of the pieces to calculate moves for
-// @return: vector of all moves that the color can move to
+/**
+ * @brief Returns a pointer to the vector of all legal moves for the specified color.
+ * @param pieceColor Color of pieces (WHITE or BLACK) whose moves are retrieved.
+ * @return mvVector* Pointer to vector containing legal Move objects.
+ * @note Recalculates moves for the requested color before returning vector pointer.
+ */
 mvVector *Board::getAllMoves(Colors pieceColor)
 {
+    // Recompute legal moves so the returned vector reflects the current board state
     calculateAllMoves(pieceColor);
     if (pieceColor == WHITE)
     {
@@ -886,19 +953,25 @@ mvVector *Board::getAllMoves(Colors pieceColor)
     }
 }
 
-// @purpose: Get the move hisotry for the game
-// @parameters: None
-// @return: Vector of moves that have been played
+/**
+ * @brief Returns a pointer to the full move history vector.
+ * @return mvVector* Pointer to vector of moves executed on this board.
+ * @note Preserves chronological sequence of all executed moves.
+ */
 mvVector *Board::getMoveHistory()
 {
     return &moveHistory;
 }
 
-// @purpose: Get all squares that one piece is protecting
-// @parameters: Color of the pieces to calculate moves for
-// @return: vector of all squares that the color can move to
+/**
+ * @brief Returns a pointer to the vector of squares protected by the specified color.
+ * @param pieceColor Color of pieces (WHITE or BLACK) whose protected squares are queried.
+ * @return sqVector* Pointer to vector of protected square indices.
+ * @note Returns whiteProtecting or blackProtecting vector (currently cleared by calculateAllMoves).
+ */
 sqVector *Board::getAllProtected(Colors pieceColor)
 {
+    // Return pointer to the protection vector matching pieceColor
     if (pieceColor == WHITE)
     {
         return &whiteProtecting;
@@ -909,13 +982,15 @@ sqVector *Board::getAllProtected(Colors pieceColor)
     }
 }
 
-// @purpose: Converts a promotion character (e.g. 'Q', 'q', 'R', 'n') to its PieceTypes enum.
-//           Case-insensitive: 'Q' and 'q' both map to QUEEN.
-//           Falls back to QUEEN for any unrecognized character.
-// @parameters: c - FEN promotion character
-// @return: PieceTypes - corresponding piece type enum value
+/**
+ * @brief Converts a FEN promotion character into its corresponding PieceTypes enum value.
+ * @param c Promotion character ('q', 'r', 'b', 'n', case-insensitive).
+ * @return PieceTypes Matching piece type enum, defaulting to QUEEN for unrecognized input.
+ * @note Used by makeMove() and undoMove() to toggle promoted piece bitboards.
+ */
 static PieceTypes promoCharToType(char c)
 {
+    // Normalize character to lowercase before matching promotion piece type
     switch (tolower(c))
     {
         case 'q': return QUEEN;
@@ -926,21 +1001,15 @@ static PieceTypes promoCharToType(char c)
     }
 }
 
-// @purpose: Returns the castling-rights update mask for a given square.
-//           When a piece moves from or captures on a rook or king starting square,
-//           the corresponding castling rights must be cleared. This lookup table
-//           encodes which castling bits to AND into the rights for each of the 64 squares:
-//             - A8 (black queen-side rook): clears BQ bit  → mask = 7  (0b0111)
-//             - E8 (black king):            clears BK+BQ   → mask = 3  (0b0011)
-//             - H8 (black king-side rook):  clears BK bit  → mask = 11 (0b1011)
-//             - A1 (white queen-side rook): clears WQ bit  → mask = 13 (0b1101)
-//             - E1 (white king):            clears WK+WQ   → mask = 12 (0b1100)
-//             - H1 (white king-side rook):  clears WK bit  → mask = 14 (0b1110)
-//             - All other squares:          no change      → mask = 15 (0b1111)
-// @parameters: sq - board square that was the source or target of the move
-// @return: uint8_t - 4-bit mask to AND with currentState.castlingRights
+/**
+ * @brief Returns the 4-bit castling-rights preservation mask for a touched board square.
+ * @param sq Board square index (0-63) used as a move's origin or destination.
+ * @return uint8_t 4-bit mask to AND with currentState.castlingRights to clear lost rights.
+ * @note Clears bits for A8 (BQ), E8 (BK+BQ), H8 (BK), A1 (WQ), E1 (WK+WQ), and H1 (WK).
+ */
 static uint8_t getCastlingMask(Squares sq)
 {
+    // Lookup table clearing castling bits whenever a king or corner rook square is touched
     static const uint8_t castlingMask[64] = {
         7,  15, 15, 15, 3,  15, 15, 11, // A8..H8: A8&=~8(7), E8&=~12(3), H8&=~4(11)
         15, 15, 15, 15, 15, 15, 15, 15,
@@ -954,25 +1023,14 @@ static uint8_t getCastlingMask(Squares sq)
     return castlingMask[sq];
 }
 
-// @purpose: Executes a move on the board, updating all bitboards, state info,
-//           active color, and character board representation.
-//
-//           Processing order:
-//             1. Push currentState onto stateHistory and push move onto moveHistory.
-//             2. Remove the moving piece from its source square via XOR.
-//             3. If a capture: remove the captured piece from the target square.
-//             4. If en passant: additionally remove the captured pawn from its actual square.
-//             5. If double pawn push: set the new en passant target square.
-//             6. If promotion: replace the pawn bitboard bit with the promoted piece.
-//             7. If castling: additionally move the rook from its start to its landing square.
-//             8. Update castling rights using getCastlingMask for both source and target squares.
-//             9. Update the fifty-move rule clock (reset on pawn moves and captures).
-//            10. Toggle the active color in the FEN and refresh charBoard.
-//
-// @parameters: move - fully populated Move object describing the move to execute
-// @return: None
+/**
+ * @brief Executes a move on the board, updating bitboards, state info, active color, and char board.
+ * @param move Move object specifying start, end, promotion, castling, or en passant details.
+ * @note Pushes previous state to history, handles captures/ep/castling/promotions, updates clocks and FEN active color.
+ */
 void Board::makeMove(Move move)
 {
+    // Save prior reversible state and move record for undoMove()
     stateHistory.push_back(currentState);
     moveHistory.push_back(move);
 
@@ -982,14 +1040,17 @@ void Board::makeMove(Move move)
     PieceTypes pt = getPieceTypeAt(move.start);
     PieceTypes captured = getPieceTypeAt(move.end);
 
+    // Record captured piece on currentState so undoMove() can restore it before popping stateHistory
     currentState.capturedPiece = captured;
     Squares oldEp = currentState.epSquare;
     currentState.epSquare = INVALID;
 
+    // Move the piece from start to end in both piece and color bitboards via XOR
     Bitboard fromTo = (1ULL << move.start) | (1ULL << move.end);
     pieceBB[pt] ^= fromTo;
     colorBB[us] ^= fromTo;
 
+    // Remove any normally captured enemy piece on the destination square
     if (captured != NUM_PIECES)
     {
         Bitboard capMask = (1ULL << move.end);
@@ -1000,6 +1061,7 @@ void Board::makeMove(Move move)
     // Handle En Passant
     if (pt == PAWN && move.end == oldEp)
     {
+        // Enemy pawn sits one rank behind the en passant target square
         Squares epCapSq = (Squares)(us == WHITE ? move.end + 8 : move.end - 8);
         Bitboard epMask = (1ULL << epCapSq);
         pieceBB[PAWN] ^= epMask;
@@ -1009,12 +1071,14 @@ void Board::makeMove(Move move)
     // Handle Double Pawn Push
     if (pt == PAWN && std::abs((int)move.start - (int)move.end) == 16)
     {
+        // Mark the skipped intermediate square as the new en passant target
         currentState.epSquare = (Squares)(((int)move.start + (int)move.end) / 2);
     }
 
     // Handle Promotion
     if (move.targetPromotion != '\0')
     {
+        // Swap the pawn bit on the promotion square for the chosen piece type
         PieceTypes promoType = promoCharToType(move.targetPromotion);
         Bitboard endMask = (1ULL << move.end);
         pieceBB[PAWN] ^= endMask;
@@ -1024,6 +1088,7 @@ void Board::makeMove(Move move)
     // Handle Castling
     if (pt == KING && std::abs((int)move.start - (int)move.end) == 2)
     {
+        // Relocate the corresponding rook between its corner and castled square
         Bitboard rookFromTo = 0ULL;
         if (move.end == G1)      rookFromTo = (1ULL << H1) | (1ULL << F1);
         else if (move.end == C1) rookFromTo = (1ULL << A1) | (1ULL << D1);
@@ -1033,39 +1098,29 @@ void Board::makeMove(Move move)
         colorBB[us] ^= rookFromTo;
     }
 
+    // Clear castling rights if either origin or destination touches a king/rook home square
     currentState.castlingRights &= getCastlingMask(move.start) & getCastlingMask(move.end);
+    // Reset fifty-move clock on pawn moves or captures; otherwise increment
     currentState.fiftyMoveRule = (pt == PAWN || captured != NUM_PIECES) ? 0 : currentState.fiftyMoveRule + 1;
 
+    // Switch side to move and refresh the 64-char board cache
     fen.activeColor = them;
     setCharBoard();
 }
 
-// @purpose: Reverses the last move made on the board, restoring the board to the
-//           exact state it was in before makeMove() was called.
-//
-//           Undoing is performed as the strict inverse of makeMove():
-//             1. Pop the most recent Move from moveHistory and StateInfo from stateHistory.
-//             2. Toggle the active color back to the moving side.
-//             3. If the move was a promotion: convert the promoted piece back to a pawn.
-//             4. Move the piece back from the destination to the source square.
-//             5. If a capture occurred: restore the captured piece on the destination square.
-//             6. If en passant: restore the captured pawn on its actual square
-//                (which is one rank behind the en passant target square).
-//             7. If castling: move the rook back to its pre-castle starting square.
-//             8. Restore currentState from the saved StateInfo (castling rights, ep, clock).
-//             9. Refresh charBoard.
-//
-//           No-op if no moves are recorded in the history.
-//
-// @parameters: None
-// @return: None
+/**
+ * @brief Reverses the most recently executed move, restoring previous board bitboards and state.
+ * @note Pops state/move history and cleanly reverts piece movements, captures, castling, and en passant.
+ */
 void Board::undoMove()
 {
+    // Guard against undoing when no moves have been recorded
     if (moveHistory.empty() || stateHistory.empty())
     {
         return;
     }
 
+    // Pop the last move and restore the active color to the side that played it
     Move move = moveHistory.back();
     moveHistory.pop_back();
 
@@ -1073,12 +1128,14 @@ void Board::undoMove()
     Colors us = (them == WHITE) ? BLACK : WHITE;
     fen.activeColor = us;
 
+    // Pop the pre-move StateInfo snapshot (holds prior castling rights, ep square, clock)
     StateInfo prevState = stateHistory.back();
     stateHistory.pop_back();
 
     // Reverse Promotion
     if (move.targetPromotion != '\0')
     {
+        // Convert the promoted piece on move.end back into a pawn before moving it back
         PieceTypes promoType = promoCharToType(move.targetPromotion);
         Bitboard endMask = (1ULL << move.end);
         pieceBB[promoType] ^= endMask;
@@ -1090,6 +1147,7 @@ void Board::undoMove()
     // Reverse Castling
     if (pt == KING && std::abs((int)move.start - (int)move.end) == 2)
     {
+        // Return the rook from its castled square back to its starting corner
         Bitboard rookFromTo = 0ULL;
         if (move.end == G1)      rookFromTo = (1ULL << H1) | (1ULL << F1);
         else if (move.end == C1) rookFromTo = (1ULL << A1) | (1ULL << D1);
@@ -1107,6 +1165,7 @@ void Board::undoMove()
     // Reverse capture
     if (currentState.capturedPiece != NUM_PIECES)
     {
+        // Restore any normally captured piece onto move.end using currentState.capturedPiece
         Bitboard capMask = (1ULL << move.end);
         pieceBB[currentState.capturedPiece] ^= capMask;
         colorBB[them] ^= capMask;
@@ -1115,26 +1174,23 @@ void Board::undoMove()
     // Reverse En Passant
     if (pt == PAWN && move.end == prevState.epSquare)
     {
+        // Restore the captured enemy pawn one rank behind the previous en passant square
         Squares epCapSq = (Squares)(us == WHITE ? move.end + 8 : move.end - 8);
         Bitboard epMask = (1ULL << epCapSq);
         pieceBB[PAWN] ^= epMask;
         colorBB[them] ^= epMask;
     }
 
+    // Restore pre-move reversible state and refresh the 64-char board cache
     currentState = prevState;
     setCharBoard();
 }
 
-// @purpose: Checks the current board position for all terminal game conditions.
-//           Evaluated in priority order:
-//             1. No legal moves + king in check → Checkmate (opponent wins)
-//             2. No legal moves + king NOT in check → Stalemate (draw)
-//             3. 50-move rule (100 halfmoves without pawn move or capture) → Draw
-//             4. 3-fold repetition: same position (placement + active color + castling +
-//                en passant) has occurred 3 or more times → Draw
-//           Returns IN_PROGRESS if none of the above apply.
-// @parameters: None
-// @return: GameResults - the ending condition, or IN_PROGRESS
+/**
+ * @brief Evaluates current board position for terminal endgame conditions (checkmate, stalemate, 50-move rule, 3-fold repetition).
+ * @return GameResults Result status enum (IN_PROGRESS, WHITE_WIN, BLACK_WIN, DRAW_STALEMATE, DRAW_50MOVES, DRAW_REPETITION).
+ * @note Evaluates legal moves for active color and checks repetition/fifty-move clocks.
+ */
 GameResults Board::checkEndgame()
 {
     mvVector *moves = getAllMoves(fen.activeColor);
@@ -1167,7 +1223,7 @@ GameResults Board::checkEndgame()
         return DRAW_50MOVES;
     }
 
-    // Check for 3-fold repetition
+    // Check for 3-fold repetition by walking move history backward
     int threeFold = 0;
     mvVector::iterator it = moveHistory.end();
     while (it != moveHistory.begin())
@@ -1201,26 +1257,26 @@ GameResults Board::checkEndgame()
     return IN_PROGRESS;
 }
 
-// @purpose: Processes all Endgame functionality
-// @parameters: None
-// @return: None
+/**
+ * @brief Processes all Endgame functionality and updates game status.
+ * @note Evaluates terminal conditions and caches result in gameStatus.
+ */
 void Board::processEndgame()
 {
     // Check if there is an endgame condition
     gameStatus = checkEndgame();
+    // Leave loop/handler early while the game remains in progress
     if (gameStatus == IN_PROGRESS)
         return;
 
     // Logger::log("%s!\n", Chess::EndgameChars[gameStatus]);
 }
-// @purpose: Clones the current board state into a new heap-allocated Board object.
-//           Used by the AI's parallel root-move evaluation: each worker thread
-//           receives its own independent Board clone to prevent data races.
-//           The clone is constructed from the current FEN string, which captures
-//           piece placement, active color, castling rights, en passant, and clocks.
-//           The caller is responsible for deleting the returned pointer.
-// @parameters: None
-// @return: Board* - new Board object representing the current state; caller owns it
+
+/**
+ * @brief Allocates and returns a FEN-based clone of the current board state.
+ * @return Board* Heap-allocated pointer to a new Board initialized from getFenString(); caller assumes ownership.
+ * @note Used for parallel search thread state isolation; does not copy moveHistory or stateHistory.
+ */
 Board *Board::clone()
 {
     Board *newBoard = new Board(getFenString());

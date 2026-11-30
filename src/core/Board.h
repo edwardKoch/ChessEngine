@@ -80,7 +80,7 @@ public:
     /**
      * @brief Retrieves the current game status enum value.
      * @return GameResults Returns IN_PROGRESS, WHITE_WIN, BLACK_WIN, DRAW_STALEMATE, DRAW_50MOVES, or DRAW_REPETITION.
-     * @note Reflects the game result cached in currentState or evaluated by checkEndgame().
+     * @note Returns the cached gameStatus member, updated by processEndgame().
      */
     GameResults getGameStatus();
 
@@ -128,9 +128,9 @@ public:
     std::vector<sqVector> *getCheckPaths(Colors king);
 
     /**
-     * @brief Calculates and updates all legal moves and protected squares for the given color.
+     * @brief Calculates and updates all legal moves for the given color, and clears its protected-squares list.
      * @param pieceColor Color of pieces (WHITE or BLACK) to generate moves for.
-     * @note Clears previous move/protection vectors, generates legal moves, and populates output move lists.
+     * @note Clears previous move and protection vectors, calls generateLegalMoves(), and populates whiteMoves or blackMoves.
      */
     void calculateAllMoves(Colors pieceColor);
 
@@ -153,7 +153,7 @@ public:
      * @brief Returns a pointer to the vector of squares protected by the specified color.
      * @param pieceColor Color of pieces (WHITE or BLACK) whose protected squares are queried.
      * @return sqVector* Pointer to vector of protected square indices.
-     * @note Includes squares defended by friendly pieces.
+     * @note Returns whiteProtecting or blackProtecting vector (currently cleared by calculateAllMoves).
      */
     sqVector *getAllProtected(Colors pieceColor);
 
@@ -178,9 +178,9 @@ public:
     GameResults checkEndgame();
 
     /**
-     * @brief Allocates and returns a deep clone of the current board state.
-     * @return Board* Heap-allocated pointer to a new Board instance identical to this one.
-     * @note Useful for parallel search thread state isolation; caller assumes ownership of returned pointer.
+     * @brief Allocates and returns a FEN-based clone of the current board state.
+     * @return Board* Heap-allocated pointer to a new Board initialized from getFenString(); caller assumes ownership.
+     * @note Used for parallel search thread state isolation; does not copy moveHistory or stateHistory.
      */
     Board *clone();
     // ----- Inline Bitboard Query Helpers -----
@@ -190,7 +190,10 @@ public:
      * @return Bitboard Bitwise union of white and black color bitboards.
      * @note Fast query combining colorBB[WHITE] | colorBB[BLACK].
      */
-    inline Bitboard getOccupied() const { return colorBB[WHITE] | colorBB[BLACK]; }
+    inline Bitboard getOccupied() const {
+        // Combine White and Black occupancy bitboards to represent all occupied squares
+        return colorBB[WHITE] | colorBB[BLACK];
+    }
 
     /**
      * @brief Returns a bitboard with bits set for squares occupied by pieces of color 'c'.
@@ -263,7 +266,7 @@ public:
 
     /**
      * @brief Generates all pseudo-legal moves for the specified color into moveList.
-     * @param moveList Output MoveList vector populated with pseudo-legal moves.
+     * @param moveList Output MoveList populated with pseudo-legal moves.
      * @param color Side (WHITE or BLACK) whose moves to generate.
      * @note Generates geometrically valid moves including castling and promotions without verifying self-check.
      */
@@ -271,7 +274,7 @@ public:
 
     /**
      * @brief Generates all strictly legal moves for the specified color into moveList.
-     * @param moveList Output MoveList vector populated with legal moves.
+     * @param moveList Output MoveList populated with strictly legal moves.
      * @param color Side (WHITE or BLACK) whose moves to generate.
      * @note Filters pseudo-legal moves by testing whether execution leaves friendly king in check.
      */
@@ -323,37 +326,51 @@ private:
     std::vector<sqVector> whiteCheckPaths;
     std::vector<sqVector> blackCheckPaths;
 
-    // @purpose: Moves a piece from one square to another
-    // @parameters: Square start position, Square end position
-    // @return: None
+    /**
+     * @brief Moves a piece from one square to another.
+     * @param start Starting square index.
+     * @param end Destination square index.
+     * @note Legacy private declaration with no implementation in Board.cpp.
+     */
     void movePiece(Squares start, Squares end);
 
-    // @purpose: Handle all En Passant Actions
-    // @parameters: Move object to update
-    // @return: None
+    /**
+     * @brief Handles en passant move validation and state updates.
+     * @param move Pointer to Move object to inspect or update.
+     * @note Legacy private declaration with no implementation in Board.cpp.
+     */
     void checkEnPassant(Move *move);
 
-    // @purpose: Handle all Castling Actions
-    // @parameters: Move object to update
-    // @return: None
+    /**
+     * @brief Handles castling move validation and rook relocation.
+     * @param move Pointer to Move object to inspect or update.
+     * @note Legacy private declaration with no implementation in Board.cpp.
+     */
     void checkCastling(Move *move);
 
-    // @purpose: Promotes a Pawn that reaches the end of the board
-    // @parameters: Move object to update
-    // @return: None
+    /**
+     * @brief Promotes a pawn that reaches the back rank.
+     * @param move Pointer to Move object to inspect or update.
+     * @note Legacy private declaration with no implementation in Board.cpp.
+     */
     void promotePawn(Move *move);
 
-    // @purpose: Clears the check conditions and pinnedPath from all pieces
-    // @parameters: None
-    // @return: None
+    /**
+     * @brief Clears check conditions and pinned paths from all pieces.
+     * @note Legacy private declaration with no implementation in Board.cpp.
+     */
     void clearAllConditions();
 
-    // @purpose: Processes all Endgame functionality
-    // @parameters: None
-    // @return: None
+    /**
+     * @brief Processes all Endgame functionality and updates game status.
+     * @note Evaluates terminal conditions and caches result in gameStatus.
+     */
     void processEndgame();
 
-    // @purpose: Synchronizes pieceBB, colorBB, and currentState from legacy board[64] and fen
+    /**
+     * @brief Synchronizes castling rights, en passant square, and halfmove clock from FEN to currentState.
+     * @note Updates currentState field values directly from internal Fen struct attributes.
+     */
     void syncBitboardsFromBoard();
 };
 

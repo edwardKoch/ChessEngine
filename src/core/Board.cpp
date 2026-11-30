@@ -16,9 +16,11 @@
 #include "core/ChessTypes.h"
 #include "core/Logger.h"
 
-// @purpose: Construct and initalize all pieces on the board
-// @parameters: string fen that holds a fen position of a board
-// @return: None
+/**
+ * @brief Constructs and initializes a Board object from a FEN string.
+ * @param fenString FEN string representing the initial board state.
+ * @note Initializes attack tables, piece bitboards, state variables, calculates initial legal moves, and checks for endgame conditions.
+ */
 Board::Board(const char *fenString)
     : charBoard(new char[Chess::NumRanks * Chess::NumFiles]),
       fen(fenString),
@@ -34,18 +36,25 @@ Board::Board(const char *fenString)
       colorBB{},
       currentState{0, INVALID, 0, NUM_PIECES, 0ULL}
 {
+    // Initialize bitboards, parse FEN string, and setup initial state
     initializeBoard();
+    // Refresh visual character array representation
     setCharBoard();
+    // Output initial board state
     printBoardToConsole();
-    // Do initial calculations for both colors
+    // Compute initial legal moves for White and Black
     calculateAllMoves(WHITE);
     calculateAllMoves(BLACK);
-    // Recalculate White moves because initially, black moves were empty
+    // Recalculate White moves after Black moves vector is populated
     calculateAllMoves(WHITE);
+    // Check if initial position triggers any endgame condition
     processEndgame();
 }
 
-// Default Destructor
+/**
+ * @brief Destructor for Board, deallocating the charBoard array buffer.
+ * @note Frees dynamically allocated memory assigned to charBoard.
+ */
 Board::~Board()
 {
     if (charBoard != nullptr)
@@ -55,15 +64,19 @@ Board::~Board()
     }
 }
 
-// @purpose: Construct and initalize all pieces on the board
-// @parameters: None
-// @return: None
+/**
+ * @brief Initializes attack tables, bitboards, state info, and parses piece placement from the FEN string.
+ * @note Called during construction to populate pieceBB and colorBB from the current FEN piece placement string.
+ */
 void Board::initializeBoard()
 {
+    // Ensure attack tables are precomputed
     Attacks::initAttacks();
+    // Clear all piece bitboards
     for (int i = 0; i < NUM_PIECES; ++i) {
         pieceBB[i] = 0ULL;
     }
+    // Clear color occupancy bitboards
     colorBB[WHITE] = 0ULL;
     colorBB[BLACK] = 0ULL;
     currentState.capturedPiece = NUM_PIECES;
@@ -72,16 +85,16 @@ void Board::initializeBoard()
     int index = -1;
     int boardIndex = -1;
 
-    // Loop through the entire fen string
+    // Loop through the piece placement string portion of the FEN
     while (fen.piecePlacement[++index] != '\0')
     {
-        // Skip all spaces
+        // Skip whitespace delimiters
         if (fen.piecePlacement[index] == ' ')
         {
             continue;
         }
 
-        // Parse the Piece Placement Data
+        // Parse piece placement characters onto 0-63 board squares
         if (++boardIndex <= H1)
         {
             PieceTypes pType = NUM_PIECES;
@@ -138,19 +151,19 @@ void Board::initializeBoard()
                 break;
 
             case '/':
-                // Decrement the Board index on a 'newline' character
+                // Rank separator; compensate for pre-increment
                 boardIndex--;
                 break;
 
             default:
-                // Decrement the Board index to ignore the pre-increment from the if check
+                // Digit character indicating empty square count
                 boardIndex--;
-
-                // Increment the board index by the number of empty squares
-                boardIndex += fen.piecePlacement[index] - 48;
+                // Advance square index by digit value
+                boardIndex += fen.piecePlacement[index] - '0';
                 break;
             }
 
+            // Set bit in piece and color bitboards for valid parsed piece
             if (pType != NUM_PIECES && boardIndex >= 0 && boardIndex <= H1) {
                 pieceBB[pType] |= (1ULL << boardIndex);
                 colorBB[pColor] |= (1ULL << boardIndex);
@@ -158,6 +171,7 @@ void Board::initializeBoard()
         }
     }
 
+    // Set initial castling rights bits
     currentState.castlingRights = 0;
     if (fen.kingCastleWhite)  currentState.castlingRights |= (1 << 0);
     if (fen.queenCastleWhite) currentState.castlingRights |= (1 << 1);
@@ -168,39 +182,48 @@ void Board::initializeBoard()
     currentState.fiftyMoveRule = fen.halfmoveClock;
 }
 
-// @purpose: Returns the type of piece occupying square 'sq', or NUM_PIECES if empty.
-//           Checks the combined occupancy first for an early-out, then probes each
-//           piece-type bitboard until a match is found.
-// @parameters: sq - board square to query (A8=0 .. H1=63)
-// @return: PieceTypes - type of piece present, or NUM_PIECES if the square is vacant
+/**
+ * @brief Returns the type of piece occupying square 'sq', or NUM_PIECES if empty.
+ * @param sq Square index (0 = A8, 63 = H1) to query.
+ * @return PieceTypes Type of piece present, or NUM_PIECES if vacant.
+ * @note Probes piece bitboards after verifying occupancy mask for speed.
+ */
 PieceTypes Board::getPieceTypeAt(Squares sq) const {
     uint64_t mask = (1ULL << sq);
-    if (!(getOccupied() & mask)) return NUM_PIECES;   // Square is empty
+    // Return NUM_PIECES early if target square is unoccupied
+    if (!(getOccupied() & mask)) return NUM_PIECES;
+    // Iterate piece types to find matching bitboard
     for (int t = 0; t < NUM_PIECES; ++t) {
         if (pieceBB[t] & mask) return (PieceTypes)t;
     }
     return NUM_PIECES;
 }
 
-// @purpose: Returns the color of the piece on square 'sq'.
-//           Check isSquareEmpty() before calling to avoid undefined results on empty squares.
-// @parameters: sq - board square to query
-// @return: Colors - WHITE or BLACK
+/**
+ * @brief Returns the color of the piece occupying square 'sq'.
+ * @param sq Square index (0 = A8, 63 = H1) to query.
+ * @return Colors WHITE or BLACK.
+ * @note Precondition: Square must be occupied. Check isSquareEmpty prior to invocation.
+ */
 Colors Board::getPieceColorAt(Squares sq) const {
     uint64_t mask = (1ULL << sq);
+    // Check white color bitboard
     if (colorBB[WHITE] & mask) return WHITE;
+    // Check black color bitboard
     if (colorBB[BLACK] & mask) return BLACK;
-    return WHITE;   // Default fallback (should not reach here on a valid position)
+    return WHITE;   // Default fallback
 }
 
-// @purpose: Returns the FEN character for the piece on square 'sq'.
-//           Uppercase letters represent white pieces, lowercase represent black pieces.
-//           Returns '-' if the square is empty.
-// @parameters: sq - board square to query
-// @return: char - FEN piece character (e.g. 'K', 'q', 'P') or '-' for empty
+/**
+ * @brief Returns the FEN character representation for the piece on square 'sq'.
+ * @param sq Square index (0 = A8, 63 = H1) to query.
+ * @return char FEN piece character ('P','N','B','R','Q','K' for White; lowercase for Black; '-' if empty).
+ * @note Converts piece type and color into standard FEN notation character.
+ */
 char Board::getPieceCharAt(Squares sq) const {
     PieceTypes type = getPieceTypeAt(sq);
-    if (type == NUM_PIECES) return '-';   // Empty square
+    // Empty square returns dash
+    if (type == NUM_PIECES) return '-';
     Colors color = getPieceColorAt(sq);
     char c = '-';
     switch (type) {
@@ -212,47 +235,48 @@ char Board::getPieceCharAt(Squares sq) const {
         case KING:   c = 'k'; break;
         default: break;
     }
-    // White pieces use uppercase letters (toupper), black pieces use lowercase
+    // Uppercase for White, lowercase for Black
     return static_cast<char>((color == WHITE) ? toupper(c) : c);
 }
 
-// @purpose: Returns true if no piece (of either color) occupies square 'sq'.
-// @parameters: sq - board square to query
-// @return: bool - true when the square is empty
+/**
+ * @brief Checks whether square 'sq' is vacant of any piece.
+ * @param sq Square index (0 = A8, 63 = H1) to query.
+ * @return bool True if square is empty, false otherwise.
+ * @note Performs bitwise test against combined board occupancy mask.
+ */
 bool Board::isSquareEmpty(Squares sq) const {
     return (getOccupied() & (1ULL << sq)) == 0;
 }
 
-// @purpose: Determines whether square 'sq' is attacked by any piece of color 'byColor'.
-//           Tests each piece type in order using precomputed or on-the-fly attack maps.
-//           Uses the "reverse attack" technique: generate attacks FROM the target square
-//           as if the target square held a piece of that type, then AND with enemy pieces
-//           of that type to detect if any such attacker exists.
-// @parameters: sq      - square to test for attacks
-//              byColor - the attacking color (WHITE or BLACK)
-// @return: bool - true if 'sq' is attacked by any piece belonging to 'byColor'
+/**
+ * @brief Determines whether square 'sq' is attacked by any piece of the specified color.
+ * @param sq Target square index to test for attack.
+ * @param byColor Color of attacking side (WHITE or BLACK).
+ * @return bool True if square is attacked by at least one piece of color byColor.
+ * @note Performs reverse attack generation from target square against enemy bitboards.
+ */
 bool Board::isSquareAttacked(Squares sq, Colors byColor) const {
     Colors enemyColor   = byColor;
     Colors friendlyColor = (byColor == WHITE) ? BLACK : WHITE;
 
-    // Pawn attacks: check if a pawn of 'byColor' attacks 'sq'
-    // by looking at pawn attacks FROM sq as if the square belongs to the friendly color
+    // Test pawn attack mask from sq against enemy pawns
     if ((Attacks::getPawnAttacks(friendlyColor, sq) & pieceBB[PAWN] & colorBB[enemyColor]) != 0) {
         return true;
     }
-    // Knight attacks: reverse attack from sq via knight geometry
+    // Test knight attack mask from sq against enemy knights
     if ((Attacks::getKnightAttacks(sq) & pieceBB[KNIGHT] & colorBB[enemyColor]) != 0) {
         return true;
     }
-    // King attacks: adjacent squares reachable by king
+    // Test king attack mask from sq against enemy king
     if ((Attacks::getKingAttacks(sq) & pieceBB[KING] & colorBB[enemyColor]) != 0) {
         return true;
     }
-    // Diagonal attackers: bishop or queen reaching sq along diagonals
+    // Test bishop/queen diagonal attacks from sq against enemy bishops/queens
     if ((Attacks::getBishopAttacks(sq, getOccupied()) & (pieceBB[BISHOP] | pieceBB[QUEEN]) & colorBB[enemyColor]) != 0) {
         return true;
     }
-    // Orthogonal attackers: rook or queen reaching sq along ranks/files
+    // Test rook/queen orthogonal attacks from sq against enemy rooks/queens
     if ((Attacks::getRookAttacks(sq, getOccupied()) & (pieceBB[ROOK] | pieceBB[QUEEN]) & colorBB[enemyColor]) != 0) {
         return true;
     }
@@ -260,38 +284,42 @@ bool Board::isSquareAttacked(Squares sq, Colors byColor) const {
     return false;
 }
 
-// @purpose: Returns true if the king of 'color' is currently in check.
-//           Locates the king square via getKingSquare(), then tests
-//           whether that square is attacked by the opposing color.
-// @parameters: color - WHITE or BLACK
-// @return: bool - true if the king of 'color' is in check
+/**
+ * @brief Checks whether the king of the specified color is currently in check.
+ * @param color Color of king to test (WHITE or BLACK).
+ * @return bool True if king square is attacked by opposing color, false otherwise.
+ * @note Finds king square and invokes isSquareAttacked.
+ */
 bool Board::isInCheck(Colors color) const {
     Squares kingSq = getKingSquare(color);
+    // Return false if king square is invalid (e.g. king missing)
     if (kingSq == INVALID || kingSq > H1) {
-        return false;   // King not found (invalid position)
+        return false;
     }
+    // Test if king square is under attack by opponent
     return isSquareAttacked(kingSq, (color == WHITE) ? BLACK : WHITE);
 }
 
-// @purpose: Returns the square of the king belonging to 'color' by scanning
-//           the intersection of pieceBB[KING] and colorBB[color].
-//           Returns INVALID if no king is present (should not occur in a valid game).
-// @parameters: color - WHITE or BLACK
-// @return: Squares - square index of the king, or INVALID
+/**
+ * @brief Locates the square index of the king belonging to the specified color.
+ * @param color Color of king (WHITE or BLACK).
+ * @return Squares Square index (0-63) of the king, or INVALID if not found.
+ * @note Uses LSB extraction on pieceBB[KING] & colorBB[color].
+ */
 Squares Board::getKingSquare(Colors color) const {
     uint64_t kingBB = pieceBB[KING] & colorBB[color];
+    // Return INVALID if no king bit is set
     if (!kingBB) {
         return INVALID;
     }
+    // Return 0-indexed LSB position of king bit
     return (Squares)BitboardUtils::getLSB(kingBB);
 }
 
-// @purpose: Synchronizes the currentState castling rights, en passant square,
-//           and fifty-move clock from the FEN object.
-//           Called after loading or modifying the FEN externally to ensure
-//           the bitboard state is consistent with the FEN data.
-// @parameters: None
-// @return: None
+/**
+ * @brief Synchronizes castling rights, en passant square, and halfmove clock from FEN to currentState.
+ * @note Updates currentState field values directly from internal Fen struct attributes.
+ */
 void Board::syncBitboardsFromBoard() {
     currentState.castlingRights = 0;
     if (fen.kingCastleWhite)  currentState.castlingRights |= (1 << 0);  // Bit 0: white king-side
@@ -302,23 +330,12 @@ void Board::syncBitboardsFromBoard() {
     currentState.fiftyMoveRule = fen.halfmoveClock;
 }
 
-// @purpose: Generates all pseudo-legal moves for 'color' using bitboard techniques.
-//           Pseudo-legal moves are geometrically correct but may leave the king in check.
-//           Fully legal moves are obtained by filtering via generateLegalMoves().
-//
-//           Move generation order: Pawns → Knights → Bishops → Rooks → Queens → King/Castling.
-//           A local lambda 'addMove' builds Move objects from (start, end) square pairs
-//           and 'addPromotions' emits all four promotion options (Q/R/B/N) when a pawn
-//           reaches the back rank.
-//
-//           Castling is included as a king move from e1/e8 to g1/c1/g8/c8, subject to:
-//             - Appropriate castling rights bit being set in currentState.castlingRights
-//             - All squares between king and rook being empty
-//             - King not currently in check and not passing through an attacked square
-//
-// @parameters: moveList - [out] MoveList to append pseudo-legal moves to
-//              color    - the side to generate moves for (WHITE or BLACK)
-// @return: None
+/**
+ * @brief Generates all pseudo-legal moves for the specified color into moveList.
+ * @param moveList Output MoveList vector populated with pseudo-legal moves.
+ * @param color Side (WHITE or BLACK) whose moves to generate.
+ * @note Generates geometrically valid moves including castling and promotions without verifying self-check.
+ */
 void Board::generatePseudoLegalMoves(MoveList& moveList, Colors color) const {
     Bitboard friendly = colorBB[color];
     Bitboard enemy = colorBB[color ^ 1];
@@ -509,23 +526,12 @@ void Board::generatePseudoLegalMoves(MoveList& moveList, Colors color) const {
     }
 }
 
-// @purpose: Filters pseudo-legal moves to produce a fully legal move list.
-//           For each pseudo-legal move, temporarily applies the move to the bitboards
-//           (without touching the FEN or stateHistory), then checks whether the moving
-//           side's king is in check in the resulting position. If not in check, the move
-//           is considered legal and added to 'moveList'.
-//
-//           Special cases handled during the trial application:
-//             - En passant: removes the captured pawn from its actual square (not 'end')
-//             - Promotions: places the promoted piece type instead of the pawn
-//             - Castling: additionally moves the rook to its post-castle square
-//
-//           This function modifies and restores local copies of pieceBB/colorBB; the
-//           actual board state is never changed, making this safe to call at any time.
-//
-// @parameters: moveList - [out] MoveList to append fully legal moves to
-//              color    - the side whose moves to validate (WHITE or BLACK)
-// @return: None
+/**
+ * @brief Generates all strictly legal moves for the specified color into moveList.
+ * @param moveList Output MoveList vector populated with legal moves.
+ * @param color Side (WHITE or BLACK) whose moves to generate.
+ * @note Filters pseudo-legal moves by testing whether execution leaves friendly king in check.
+ */
 void Board::generateLegalMoves(MoveList& moveList, Colors color) {
     MoveList pseudoMoves;
     generatePseudoLegalMoves(pseudoMoves, color);
@@ -616,24 +622,29 @@ void Board::generateLegalMoves(MoveList& moveList, Colors color) {
     }
 }
 
-// @purpose: prints the current state of the board to the console
-// @parameters: None
-// @return: None
+/**
+ * @brief Prints a visual ASCII representation of the current board position to the console logger.
+ * @note Iterates through all 64 squares and outputs rank labels, piece characters, and file labels.
+ */
 void Board::printBoardToConsole()
 {
+    // Iterate over 64 board squares
     for (int square = A8; square <= H1; ++square)
     {
+        // Log rank number at the start of each rank
         if (square % Chess::NumRanks == 0)
         {
             Logger::log("%c |", Chess::Rank[square / Chess::NumRanks]);
         }
         char pc = getPieceCharAt((Squares)square);
         Logger::log(" %c", pc);
+        // Log newline at the end of each rank
         if ((square + 1) % Chess::NumRanks == 0)
         {
             Logger::log("\n");
         }
     }
+    // Output bottom file headers
     Logger::log("   ");
     for (int file = 0; file < Chess::NumFiles; ++file)
     {
@@ -642,12 +653,15 @@ void Board::printBoardToConsole()
     Logger::log("\n");
 }
 
-// @purpose: prints the possible moves of all pieces
-// @parameters: Colors turn - which color is moving
-// @return: None
+/**
+ * @brief Prints all legal moves available to the specified color to the console logger.
+ * @param turn Active color (WHITE or BLACK) whose moves are printed.
+ * @note Calculates all moves for the specified color and outputs each move string.
+ */
 void Board::printAllMoves(Colors turn)
 {
     mvVector* moves = getAllMoves(turn);
+    // Iterate and print move representation strings
     for (Move& m : *moves)
     {
         m.printMove(false);
@@ -655,15 +669,19 @@ void Board::printAllMoves(Colors turn)
     Logger::log("\n");
 }
 
-// @purpose: Prints the move history of the game
-// @parameters: If there should be a newline after every move
-// @return: None
+/**
+ * @brief Prints the move history log to the console output.
+ * @param newline If true, inserts a newline character after every Black move.
+ * @note Temporarily enables logger to output the full history of executed moves.
+ */
 void Board::printMoveHistory(bool newline)
 {
     Logger::enable();
+    // Iterate through entire history vector
     for (mvVector::iterator it = moveHistory.begin(); it != moveHistory.end(); ++it)
     {
         it->printMove(false);
+        // Add newline formatting after Black turns if requested
         if (it->colorMoved == BLACK && newline)
         {
             Logger::log("\n");
@@ -673,33 +691,40 @@ void Board::printMoveHistory(bool newline)
     Logger::restore();
 }
 
-// @purpose: Updates the FEN given the game state
-// @parameters: None
-// @return: None
+/**
+ * @brief Constructs and updates the FEN string from the current bitboard position.
+ * @note Converts bitboard piece placement into standard FEN notation stored in the internal Fen object.
+ */
 void Board::calculateFen()
 {
     fen.constructFen(getPiecePlacement());
 }
 
-// @purpose: Returns the FEN object of the game state
-// @parameters: None
-// @return: Fen* FEN representation
+/**
+ * @brief Retrieves a pointer to the internal FEN state object.
+ * @return Fen* Pointer to the internal FEN object storing game state data.
+ * @note Returns mutable pointer to the FEN object for querying active color, castling, and clocks.
+ */
 Fen *Board::getFen()
 {
     return &fen;
 }
 
-// @purpose: Returns the status of the game
-// @parameters: None
-// @return: GameResults status
+/**
+ * @brief Retrieves the current game status enum value.
+ * @return GameResults Returns IN_PROGRESS, WHITE_WIN, BLACK_WIN, DRAW_STALEMATE, DRAW_50MOVES, or DRAW_REPETITION.
+ * @note Reflects the game result cached in currentState or evaluated by checkEndgame().
+ */
 GameResults Board::getGameStatus()
 {
     return gameStatus;
 }
 
-// @purpose: Generates the FEN.piecePlacement representation of the Board
-// @parameters: None
-// @return: const char* FEN representation
+/**
+ * @brief Generates a heap-allocated FEN piece placement string from the bitboard state.
+ * @return const char* Pointer to C-string representing FEN piece placement (e.g., "rnbqkbnr/pppppppp/...").
+ * @note Caller is responsible for lifetime management if stored outside internal FEN updates.
+ */
 const char *Board::getPiecePlacement()
 {
     const int MaxFenLength = 71;
@@ -719,42 +744,38 @@ const char *Board::getPiecePlacement()
         }
     };
 
+    // Iterate through A8 to H1 to build FEN string
     for (int square = A8; square <= H1; ++square)
     {
-        // Place the '/' at the end of each rank
+        // Insert rank separator '/' between ranks
         if (square >= A8 && square % Chess::NumRanks == 0)
         {
             appendEmptySquares(emptySquares);
             piecePlacement[fenIndex++] = '/';
         }
 
-        // Count the number of consecutive empty squares
         char pc = getPieceCharAt((Squares)square);
         if (pc == '-')
         {
             emptySquares++;
 
-            // Handle the final character
             if (square == H1)
             {
                 appendEmptySquares(emptySquares);
             }
         }
-        // If a piece is found after a number of empty squares
         else if (emptySquares > 0)
         {
             appendEmptySquares(emptySquares);
         }
 
-        // If a piece is found
         if (pc != '-')
         {
-            // Place the piece (as a char) into the FEN
             piecePlacement[fenIndex++] = pc;
         }
     }
 
-    // Fill the rest of the string with Null Characters
+    // Pad remaining buffer with null terminators
     while (++fenIndex < MaxFenLength)
     {
         piecePlacement[fenIndex] = '\0';
@@ -763,9 +784,11 @@ const char *Board::getPiecePlacement()
     return piecePlacement;
 }
 
-// @purpose: Gets the Fen Representation of the board state
-// @parameters: None
-// @return: const char* char representation
+/**
+ * @brief Returns the complete FEN string representing the current board state.
+ * @return const char* Pointer to C-string containing complete FEN data.
+ * @note Updates internal FEN struct fields (castling, en passant target, clocks) prior to returning string.
+ */
 const char *Board::getFenString()
 {
     fen.kingCastleWhite = (currentState.castlingRights & 1) != 0;

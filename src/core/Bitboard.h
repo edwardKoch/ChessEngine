@@ -25,13 +25,15 @@ using Bitboard = uint64_t;
 
 namespace BitboardUtils {
 
-    // @purpose: Returns the number of set bits (1s) in a bitboard.
-    //           Used to count pieces, mobility, etc.
-    // @parameters: bb - the bitboard to count
-    // @return: int - population count (number of bits set to 1)
+    /**
+     * @brief Counts the number of set bits (1s) in a 64-bit bitboard.
+     * @param bb The 64-bit bitboard to count set bits in.
+     * @return int The number of set bits (population count) in the bitboard.
+     * @note Uses hardware intrinsic (__popcnt64 on MSVC, __builtin_popcountll on GCC/Clang) for high performance.
+     */
     inline int countSetBits(Bitboard bb) {
 #if defined(_MSC_VER)
-        // MSVC intrinsic for 64-bit population count
+        // MSVC hardware intrinsic for 64-bit population count
         return (int)__popcnt64(bb);
 #else
         // GCC/Clang built-in for 64-bit population count
@@ -39,11 +41,12 @@ namespace BitboardUtils {
 #endif
     }
 
-    // @purpose: Returns the index of the least significant bit (LSB) that is set.
-    //           Equivalent to finding the lowest-indexed occupied square.
-    //           Undefined behaviour if bb == 0.
-    // @parameters: bb - a non-zero bitboard
-    // @return: int - index (0-63) of the lowest set bit
+    /**
+     * @brief Returns the 0-indexed position of the least significant set bit (LSB) in a 64-bit bitboard.
+     * @param bb A non-zero 64-bit bitboard.
+     * @return int Index (0-63) of the lowest set bit.
+     * @warning Precondition: bb must be non-zero (bb != 0). Passing 0 results in undefined behavior.
+     */
     inline int getLSB(Bitboard bb) {
 #if defined(_MSC_VER)
         // MSVC: _BitScanForward64 stores the bit index in 'index'
@@ -56,22 +59,26 @@ namespace BitboardUtils {
 #endif
     }
 
-    // @purpose: Returns the index of the least significant set bit and
-    //           simultaneously clears that bit from the bitboard.
-    //           Used to iterate over all set squares in a bitboard efficiently:
-    //             while (bb) { int sq = popLSB(bb); /* process sq */ }
-    // @parameters: bb - reference to a non-zero bitboard; modified in place
-    // @return: int - index (0-63) of the LSB before it was cleared
+    /**
+     * @brief Retrieves the index of the least significant set bit (LSB) and clears it from the bitboard.
+     * @param bb Reference to a non-zero 64-bit bitboard, modified in-place by clearing its LSB.
+     * @return int Index (0-63) of the LSB prior to being cleared.
+     * @note Mutates the passed bitboard reference by clearing the LSB via bb &= bb - 1. Precondition: bb != 0.
+     */
     inline int popLSB(Bitboard& bb) {
+        // Retrieve the least significant set bit index
         int idx = getLSB(bb);
-        bb &= bb - 1;   // Clear the lowest set bit (standard bit-trick)
+        // Clear the lowest set bit using standard bitwise AND subtraction trick
+        bb &= bb - 1;
         return idx;
     }
 
-    // @purpose: Converts a bitboard to a human-readable 8x8 grid string
-    //           suitable for console debugging. Set squares are shown as 'X'.
-    // @parameters: bb - the bitboard to visualize
-    // @return: std::string - multi-line grid representation of the bitboard
+    /**
+     * @brief Converts a 64-bit bitboard into a formatted 8x8 ASCII string representation for debugging.
+     * @param bb The 64-bit bitboard to render.
+     * @return std::string Multi-line string showing an 8x8 grid with 'X' for set bits and spaces for clear bits.
+     * @note Renders ranks 8 to 1 and files A to H with borders, helpful for visual console inspection.
+     */
     std::string toString(Bitboard bb);
 
 } // namespace BitboardUtils

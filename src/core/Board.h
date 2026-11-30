@@ -25,190 +25,256 @@
 class Board
 {
 public:
-    // @purpose: Construct and initalize all pieces on the board
-    // @parameters: string fen that holds a fen position of a board
-    // @return: None
+    /**
+     * @brief Constructs and initializes a Board object from a FEN string.
+     * @param fen FEN string representing the initial board state.
+     * @note Initializes attack tables, piece bitboards, state variables, calculates initial legal moves, and checks for endgame conditions.
+     */
     Board(const char *fen = Chess::startingFen);
 
-    // Default Destructor
+    /**
+     * @brief Destructor for Board, deallocating the charBoard array buffer.
+     * @note Frees dynamically allocated memory assigned to charBoard.
+     */
     ~Board();
 
-    // @purpose: Construct and initalize all pieces on the board
-    // @parameters: None
-    // @return: None
+    /**
+     * @brief Initializes attack tables, bitboards, state info, and parses piece placement from the FEN string.
+     * @note Called during construction to populate pieceBB and colorBB from the current FEN piece placement string.
+     */
     void initializeBoard();
 
-    // @purpose: prints the current state of the board to the console
-    // @parameters: None
-    // @return: None
+    /**
+     * @brief Prints a visual ASCII representation of the current board position to the console logger.
+     * @note Iterates through all 64 squares and outputs rank labels, piece characters, and file labels.
+     */
     void printBoardToConsole();
 
-    // @purpose: prints the possible moves of all pieces
-    // @parameters: Colors turn - which color is moving
-    // @return: None
+    /**
+     * @brief Prints all legal moves available to the specified color to the console logger.
+     * @param turn Active color (WHITE or BLACK) whose moves are printed.
+     * @note Calculates all moves for the specified color and outputs each move string.
+     */
     void printAllMoves(Colors turn);
 
-    // @purpose: Prints the move history of the game
-    // @parameters: If there should be a newline after every move
-    // @return: None
+    /**
+     * @brief Prints the move history log to the console output.
+     * @param newline If true, inserts a newline character after every Black move.
+     * @note Temporarily enables logger to output the full history of executed moves.
+     */
     void printMoveHistory(bool newline);
 
-    // @purpose: Updates the FEN given the game state
-    // @parameters: None
-    // @return: None
+    /**
+     * @brief Constructs and updates the FEN string from the current bitboard position.
+     * @note Converts bitboard piece placement into standard FEN notation stored in the internal Fen object.
+     */
     void calculateFen();
 
-    // @purpose: Returns the FEN object of the game state
-    // @parameters: None
-    // @return: Fen* FEN representation
+    /**
+     * @brief Retrieves a pointer to the internal FEN state object.
+     * @return Fen* Pointer to the internal FEN object storing game state data.
+     * @note Returns mutable pointer to the FEN object for querying active color, castling, and clocks.
+     */
     Fen *getFen();
 
-    // @purpose: Returns the status of the game
-    // @parameters: None
-    // @return: GameResults status
+    /**
+     * @brief Retrieves the current game status enum value.
+     * @return GameResults Returns IN_PROGRESS, WHITE_WIN, BLACK_WIN, DRAW_STALEMATE, DRAW_50MOVES, or DRAW_REPETITION.
+     * @note Reflects the game result cached in currentState or evaluated by checkEndgame().
+     */
     GameResults getGameStatus();
 
-    // @purpose: Generates the FEN.piecePlacement representation of the Board
-    // @parameters: None
-    // @return: const char* FEN representation
+    /**
+     * @brief Generates a heap-allocated FEN piece placement string from the bitboard state.
+     * @return const char* Pointer to C-string representing FEN piece placement (e.g., "rnbqkbnr/pppppppp/...").
+     * @note Caller is responsible for lifetime management if stored outside internal FEN updates.
+     */
     const char *getPiecePlacement();
 
-    // @purpose: Gets the Fen Representation of the board state
-    // @parameters: None
-    // @return: const char* char representation
+    /**
+     * @brief Returns the complete FEN string representing the current board state.
+     * @return const char* Pointer to C-string containing complete FEN data.
+     * @note Updates internal FEN struct fields (castling, en passant target, clocks) prior to returning string.
+     */
     const char *getFenString();
 
-    // @purpose: Gets the 64-length character array that represents the board state
-    // @parameters: None
-    // @return: const char* char representation
+    /**
+     * @brief Returns a pointer to the 64-character array representing board square contents.
+     * @return const char* Array of 64 characters (A8=0 to H1=63) representing pieces or empty squares.
+     * @note Character array is updated by setCharBoard() after move execution.
+     */
     const char *getCharBoard();
 
-    // @purpose: Generates a 64-length character array that represents the board state
-    // @parameters: None
-    // @return: const char* char representation
+    /**
+     * @brief Populates the internal charBoard array by querying piece characters for all 64 squares.
+     * @note Synchronizes 64-element character array with current bitboard piece layout.
+     */
     void setCharBoard();
 
-    // @purpose: Tells the board that a king is in check from a piece
-    // @parameters: Path from checker to king, color of king
-    // @return: None
+    /**
+     * @brief Adds a ray path of square indices responsible for putting the specified king in check.
+     * @param checkPath Vector of square indices from checking piece to king.
+     * @param king Color of the king currently under check (WHITE or BLACK).
+     * @note Appends path vector to whiteCheckPaths or blackCheckPaths.
+     */
     void addCheckPath(sqVector checkPath, Colors king);
 
-    // @purpose: Gets all of the check paths from an enemy to a king
-    // @parameters: Color of king
-    // @return: vector of paths from which the king is in check
+    /**
+     * @brief Returns a pointer to the vector of check paths for the specified king color.
+     * @param king Color of the king (WHITE or BLACK).
+     * @return std::vector<sqVector>* Pointer to vector containing check ray square paths.
+     * @note Used to determine check evasion blocking and capture targets.
+     */
     std::vector<sqVector> *getCheckPaths(Colors king);
 
-    // @purpose: Calculates all moves of all pieces of one color
-    // @parameters: Color of the pieces to calculate moves for
-    // @return: None
+    /**
+     * @brief Calculates and updates all legal moves and protected squares for the given color.
+     * @param pieceColor Color of pieces (WHITE or BLACK) to generate moves for.
+     * @note Clears previous move/protection vectors, generates legal moves, and populates output move lists.
+     */
     void calculateAllMoves(Colors pieceColor);
 
-    // @purpose: Get all moves of all pieces of one color
-    // @parameters: Color of the pieces to calculate moves for
-    // @return: vector of all moves that the color can move to
+    /**
+     * @brief Returns a pointer to the vector of all legal moves for the specified color.
+     * @param pieceColor Color of pieces (WHITE or BLACK) whose moves are retrieved.
+     * @return mvVector* Pointer to vector containing legal Move objects.
+     * @note Recalculates moves for the requested color before returning vector pointer.
+     */
     mvVector *getAllMoves(Colors pieceColor);
 
-    // @purpose: Get the move hisotry for the game
-    // @parameters: None
-    // @return: Vector of moves that have been played
+    /**
+     * @brief Returns a pointer to the full move history vector.
+     * @return mvVector* Pointer to vector of moves executed on this board.
+     * @note Preserves chronological sequence of all executed moves.
+     */
     mvVector *getMoveHistory();
 
-    // @purpose: Get all squares that one piece is protecting
-    // @parameters: Color of the pieces to calculate moves for
-    // @return: vector of all squares that the color can move to
+    /**
+     * @brief Returns a pointer to the vector of squares protected by the specified color.
+     * @param pieceColor Color of pieces (WHITE or BLACK) whose protected squares are queried.
+     * @return sqVector* Pointer to vector of protected square indices.
+     * @note Includes squares defended by friendly pieces.
+     */
     sqVector *getAllProtected(Colors pieceColor);
 
-    // @purpose: Moves a piece from one square to another
-    // @parameters: Move object with all move information
-    // @return: None
+    /**
+     * @brief Executes a move on the board, updating bitboards, state info, active color, and char board.
+     * @param move Move object specifying start, end, promotion, castling, or en passant details.
+     * @note Pushes previous state to history, handles captures/ep/castling/promotions, updates clocks and FEN active color.
+     */
     void makeMove(Move move);
 
-    // @purpose: Un-makes the last move
-    // @parameters: None
-    // @return: None
+    /**
+     * @brief Reverses the most recently executed move, restoring previous board bitboards and state.
+     * @note Pops state/move history and cleanly reverts piece movements, captures, castling, and en passant.
+     */
     void undoMove();
 
-    // @purpose: Checks if the game is over
-    // @parameters: None
-    // @return: Enumeration of game ends
+    /**
+     * @brief Evaluates current board position for terminal endgame conditions (checkmate, stalemate, 50-move rule, 3-fold repetition).
+     * @return GameResults Result status enum (IN_PROGRESS, WHITE_WIN, BLACK_WIN, DRAW_STALEMATE, DRAW_50MOVES, DRAW_REPETITION).
+     * @note Evaluates legal moves for active color and checks repetition/fifty-move clocks.
+     */
     GameResults checkEndgame();
 
-    // @purpose: Clones the current board state using FEN / state copy for thread isolation
-    // @parameters: None
-    // @return: A new board object representing the exact state
+    /**
+     * @brief Allocates and returns a deep clone of the current board state.
+     * @return Board* Heap-allocated pointer to a new Board instance identical to this one.
+     * @note Useful for parallel search thread state isolation; caller assumes ownership of returned pointer.
+     */
     Board *clone();
     // ----- Inline Bitboard Query Helpers -----
 
-    // @purpose: Returns a bitboard with bits set for every occupied square (both colors).
-    // @return: Bitboard - union of white and black color bitboards
+    /**
+     * @brief Returns a bitboard with bits set for every occupied square on the board (both colors).
+     * @return Bitboard Bitwise union of white and black color bitboards.
+     * @note Fast query combining colorBB[WHITE] | colorBB[BLACK].
+     */
     inline Bitboard getOccupied() const { return colorBB[WHITE] | colorBB[BLACK]; }
 
-    // @purpose: Returns a bitboard with bits set for every square occupied by pieces of color 'c'.
-    // @parameters: c - WHITE or BLACK
-    // @return: Bitboard of all squares occupied by color 'c'
+    /**
+     * @brief Returns a bitboard with bits set for squares occupied by pieces of color 'c'.
+     * @param c Color enum (WHITE or BLACK).
+     * @return Bitboard Occupancy bitboard for specified color.
+     * @note Directly accesses colorBB[c].
+     */
     inline Bitboard getOccupied(Colors c) const { return colorBB[c]; }
 
-    // @purpose: Returns the piece type occupying square 'sq', or NUM_PIECES if empty.
-    // @parameters: sq - the square to query
-    // @return: PieceTypes - type of piece on the square, or NUM_PIECES if vacant
+    /**
+     * @brief Returns the type of piece occupying square 'sq', or NUM_PIECES if empty.
+     * @param sq Square index (0 = A8, 63 = H1) to query.
+     * @return PieceTypes Type of piece present, or NUM_PIECES if vacant.
+     * @note Probes piece bitboards after verifying occupancy mask for speed.
+     */
     PieceTypes getPieceTypeAt(Squares sq) const;
 
-    // @purpose: Returns the color of the piece occupying square 'sq'.
-    //           Undefined behaviour if the square is empty; check isSquareEmpty first.
-    // @parameters: sq - the square to query
-    // @return: Colors - WHITE or BLACK
+    /**
+     * @brief Returns the color of the piece occupying square 'sq'.
+     * @param sq Square index (0 = A8, 63 = H1) to query.
+     * @return Colors WHITE or BLACK.
+     * @note Precondition: Square must be occupied. Check isSquareEmpty prior to invocation.
+     */
     Colors getPieceColorAt(Squares sq) const;
 
-    // @purpose: Returns the FEN character for the piece on 'sq' (e.g. 'K', 'q', 'P').
-    //           Returns '-' if the square is empty.
-    //           Uppercase = White piece, lowercase = Black piece.
-    // @parameters: sq - the square to query
-    // @return: char - piece character or '-'
+    /**
+     * @brief Returns the FEN character representation for the piece on square 'sq'.
+     * @param sq Square index (0 = A8, 63 = H1) to query.
+     * @return char FEN piece character ('P','N','B','R','Q','K' for White; lowercase for Black; '-' if empty).
+     * @note Converts piece type and color into standard FEN notation character.
+     */
     char getPieceCharAt(Squares sq) const;
 
-    // @purpose: Returns true if no piece occupies square 'sq'.
-    // @parameters: sq - the square to query
-    // @return: bool - true when the square is empty
+    /**
+     * @brief Checks whether square 'sq' is vacant of any piece.
+     * @param sq Square index (0 = A8, 63 = H1) to query.
+     * @return bool True if square is empty, false otherwise.
+     * @note Performs bitwise test against combined board occupancy mask.
+     */
     bool isSquareEmpty(Squares sq) const;
 
     // ----- Attack and Check Query Declarations -----
 
-    // @purpose: Returns true if square 'sq' is attacked by any piece of color 'byColor'.
-    //           Uses bitboard attack lookups for all piece types simultaneously.
-    // @parameters: sq      - the square to test
-    //              byColor - the attacking color (WHITE or BLACK)
-    // @return: bool - true if 'sq' is attacked by 'byColor'
+    /**
+     * @brief Determines whether square 'sq' is attacked by any piece of the specified color.
+     * @param sq Target square index to test for attack.
+     * @param byColor Color of attacking side (WHITE or BLACK).
+     * @return bool True if square is attacked by at least one piece of color byColor.
+     * @note Performs reverse attack generation from target square against enemy bitboards.
+     */
     bool isSquareAttacked(Squares sq, Colors byColor) const;
 
-    // @purpose: Returns true if the king of 'color' is currently in check.
-    //           Locates the king square, then checks if it is attacked by the enemy.
-    // @parameters: color - the color of the king to test (WHITE or BLACK)
-    // @return: bool - true if the king is in check
+    /**
+     * @brief Checks whether the king of the specified color is currently in check.
+     * @param color Color of king to test (WHITE or BLACK).
+     * @return bool True if king square is attacked by opposing color, false otherwise.
+     * @note Finds king square and invokes isSquareAttacked.
+     */
     bool isInCheck(Colors color) const;
 
-    // @purpose: Returns the square index of the king belonging to 'color'.
-    //           Returns INVALID if no king is found (should not occur in a valid position).
-    // @parameters: color - WHITE or BLACK
-    // @return: Squares - square index of the king, or INVALID
+    /**
+     * @brief Locates the square index of the king belonging to the specified color.
+     * @param color Color of king (WHITE or BLACK).
+     * @return Squares Square index (0-63) of the king, or INVALID if not found.
+     * @note Uses LSB extraction on pieceBB[KING] & colorBB[color].
+     */
     Squares getKingSquare(Colors color) const;
 
     // ----- Bitboard Move Generation -----
 
-    // @purpose: Generates all pseudo-legal moves for 'color' into 'moveList'.
-    //           Pseudo-legal moves are moves that are geometrically correct but may
-    //           leave the king in check. Use generateLegalMoves for fully validated moves.
-    //           This function is const because it does not modify board state.
-    // @parameters: moveList - [out] MoveList to populate with pseudo-legal moves
-    //              color    - the side whose moves to generate (WHITE or BLACK)
-    // @return: None
+    /**
+     * @brief Generates all pseudo-legal moves for the specified color into moveList.
+     * @param moveList Output MoveList vector populated with pseudo-legal moves.
+     * @param color Side (WHITE or BLACK) whose moves to generate.
+     * @note Generates geometrically valid moves including castling and promotions without verifying self-check.
+     */
     void generatePseudoLegalMoves(MoveList& moveList, Colors color) const;
 
-    // @purpose: Generates all fully legal moves for 'color' into 'moveList'.
-    //           Internally generates pseudo-legal moves and filters out those that
-    //           leave the king in check by temporarily applying and reverting each move.
-    // @parameters: moveList - [out] MoveList to populate with legal moves
-    //              color    - the side whose moves to generate (WHITE or BLACK)
-    // @return: None
+    /**
+     * @brief Generates all strictly legal moves for the specified color into moveList.
+     * @param moveList Output MoveList vector populated with legal moves.
+     * @param color Side (WHITE or BLACK) whose moves to generate.
+     * @note Filters pseudo-legal moves by testing whether execution leaves friendly king in check.
+     */
     void generateLegalMoves(MoveList& moveList, Colors color);
 
 private:

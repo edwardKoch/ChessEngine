@@ -15,9 +15,9 @@
 #include "Move.h"
 
 namespace {
-// @purpose: Converts a PieceTypes enum value to its uppercase algebraic notation character.
-// @parameters: pt - piece type enum
-// @return: char - 'P', 'N', 'B', 'R', 'Q', 'K', or '?' if invalid
+// @brief Converts a PieceTypes enum value to its uppercase algebraic notation character.
+// @param pt - piece type enum
+// @return char - 'P', 'N', 'B', 'R', 'Q', 'K', or '?' if invalid
 char pieceTypeToChar(PieceTypes pt)
 {
     switch (pt)
@@ -34,6 +34,9 @@ char pieceTypeToChar(PieceTypes pt)
 }
 
 // Default Constructor
+/**
+ * @brief Constructs a new Move object with default values.
+ */
 Move::Move()
     : pieceMoved(NUM_PIECES),
       colorMoved(WHITE),
@@ -51,15 +54,17 @@ Move::Move()
 
 }
 
-    // Default Destructor
+// Default Destructor
+/**
+ * @brief Destructs the Move object.
+ */
 Move::~Move()
 {
 
 }
 
-// @purpose: Prints the move in algebraic notation
-// @parameters: Boolean whether or not to print a newline after
-// @return: None
+// @brief Prints the move in algebraic notation.
+// @param newline - Boolean whether or not to print a newline after
 void Move::printMove(bool newline)
 {
     // Print the move number if white
@@ -152,9 +157,8 @@ void Move::printMove(bool newline)
     }
 }
 
-// @purpose: Prints all internal fields of the Move object for debugging via Logger.
-// @parameters: newline - true to append a newline at the end, false for a space
-// @return: None
+// @brief Prints all internal fields of the Move object for debugging via Logger.
+// @param newline - true to append a newline at the end, false for a space
 void Move::printDebug(bool newline)
 {
     Logger::log("PieceMoved: %i (Color: %i)\n", pieceMoved, colorMoved);
@@ -177,10 +181,10 @@ void Move::printDebug(bool newline)
     }
 }
 
-// @purpose: Compares two Move objects for equality based on pieceMoved, start,
-//           end, and targetPromotion.
-// @parameters: m - the Move to compare against
-// @return: bool - true if the moves represent the same piece movement and promotion
+// @brief Compares two Move objects for equality based on pieceMoved, start,
+//        end, and targetPromotion.
+// @param m - the Move to compare against
+// @return bool - true if the moves represent the same piece movement and promotion
 bool Move::operator == (const Move& m) 
 {
     return (m.pieceMoved == pieceMoved &&

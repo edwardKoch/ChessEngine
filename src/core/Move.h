@@ -15,32 +15,41 @@
 #include "core/ChessTypes.h"
 #include "core/Fen.h"
 
+/**
+ * @brief Represents a move in a chess game.
+ */
 class Move
 {
 public:
     // Default Constructor
+    /**
+     * @brief Constructs a new Move object with default values.
+     */
     Move();
 
     // Default Destructor
+    /**
+     * @brief Destroys the Move object.
+     */
     ~Move();
 
     // Standard Move Information
-    PieceTypes pieceMoved;
-    Colors colorMoved;
-    Squares start;
-    Squares end;
-    char rankDisambig;
-    char fileDisambig;
+    PieceTypes pieceMoved;  // Type of the piece that was moved
+    Colors colorMoved;      // Color of the piece that was moved
+    Squares start;           // Starting square of the move
+    Squares end;             // Ending square of the move
+    char rankDisambig;      // Rank disambiguation character
+    char fileDisambig;      // File disambiguation character
 
     // Non-Reversible Move Information
-    PieceTypes pieceCaptured;
-    bool isEnPassant;
-    Squares castledFrom;
-    PieceTypes piecePromoted;
-    char targetPromotion;
+    PieceTypes pieceCaptured; // Type of the piece captured (if any)
+    bool isEnPassant;        // True if the move is an en passant capture
+    Squares castledFrom;     // Starting square of the castling move (if any)
+    PieceTypes piecePromoted; // Type of the piece promoted to (if any)
+    char targetPromotion;     // Target promotion character (if any)
 
     // Board Information
-    Fen oldFen;
+    Fen oldFen;             // FEN representation of the board before the move
 
     // @purpose: Prints the move in standard algebraic notation (SAN) via Logger.
     // @parameters: newline - true to append a newline after the move, false for a space

@@ -183,6 +183,7 @@ public:
      * @note Used for parallel search thread state isolation; does not copy moveHistory or stateHistory.
      */
     Board *clone();
+
     // ----- Inline Bitboard Query Helpers -----
 
     /**

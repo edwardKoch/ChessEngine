@@ -12,8 +12,10 @@
 #include "Fen.h"
 #include <cctype>
 
-// Default Constructor
-// @parameters: const char* Fen String
+/**
+ * @brief Constructor that initializes the Fen object with a given FEN string.
+ * @param fenString The FEN string to parse.
+ */
 Fen::Fen(const char* fenString)
     : fen{ 0 },
       piecePlacement { 0 },
@@ -29,7 +31,9 @@ Fen::Fen(const char* fenString)
     parseFen(fenString);
 }
 
-// Default Constructor
+/**
+ * @brief Default constructor that initializes an empty Fen object.
+ */
 Fen::Fen()
     : fen{ 0 },
     piecePlacement{ 0 },
@@ -45,18 +49,21 @@ Fen::Fen()
 
 }
 
-// Default Destructor
+/**
+ * @brief Default Destructor
+ */
 Fen::~Fen()
 {
 
 }
 
-// @purpose: Reads in a FEN and populates the member variables
-// @parameters: const char* Fen String
-// @return: None
+/**
+ * @brief Parses a FEN string and populates the member variables.
+ * @param fenString The FEN string to parse.
+ */
 void Fen::parseFen(const char* fenString)
 {
-    // Initalize the index to -1 inorder to use pre-increment
+    // Initialize the index to -1 inorder to use pre-increment
     int index = -1;
 
     // Track which section of the Fen we are on
@@ -152,11 +159,13 @@ void Fen::parseFen(const char* fenString)
     }
 }
 
-// @purpose: Constructs a full FEN string from the given piece placement string and
-//           the current member state (activeColor, castling rights, en passant, clocks),
-//           storing the result in this->fen and this->piecePlacement.
-// @parameters: pieces - FEN piece placement string (e.g. "rnbqkbnr/pppppppp/...")
-// @return: const char* - currently returns nullptr (0); callers read this->fen directly
+/**
+ * @brief Constructs a full FEN string from the given piece placement string and
+ *           the current member state (activeColor, castling rights, en passant, clocks),
+ *           storing the result in this->fen and this->piecePlacement.
+ * @param pieces - FEN piece placement string (e.g. "rnbqkbnr/pppppppp/...")
+ * @return const char* - currently returns nullptr (0); callers read this->fen directly
+ */
 const char* Fen::constructFen(const char* pieces)
 {
     int fenIndex = -1;
@@ -299,9 +308,11 @@ const char* Fen::constructFen(const char* pieces)
     return 0;
 }
 
-// @purpose: Parses a Fen enpassant square to a Squares type
-// @parameters: file and rank as characters
-// @return: None
+/**
+ * @brief Parses a FEN enpassant square to a Squares type.
+ * @param file The file character of the enpassant square.
+ * @param rank The rank character of the enpassant square.
+ */
 void Fen::parseEnPassant(char file, char rank)
 {
     char sq[2] = { 0 };

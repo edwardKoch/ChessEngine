@@ -1,17 +1,17 @@
 ﻿#### Documentation Audit Progress
 
-* [x] src/main.cpp — Functions: printUsage, main; Synced/Updated docstrings: Y; Added inline comments: Z
-* [x] src/core/Attacks.h | src/core/Attacks.cpp — Functions: initAttacks, getKnightAttacks, getKingAttacks, getPawnAttacks, getBishopAttacks, getRookAttacks, getQueenAttacks; Synced/Updated docstrings: Y; Added inline comments: Z
-* [x] src/core/Bitboard.h | src/core/Bitboard.cpp — Functions: countSetBits, getLSB, popLSB, toString; Synced/Updated docstrings: Y; Added inline comments: Z
-* [x] src/core/Board.h | src/core/Board.cpp — Audited 43 functions (1..43 verified); synced/updated 24 docstrings, added 48 inline comments.
-* [x] src/core/ChessAI.h | src/core/ChessAI.cpp — Audited 17 functions (1..17 verified); synced/updated 17 docstrings, added 7 inline comments.
-* [x] src/core/ChessTypes.h — Audited 0 functions (0 verified); synced/updated 0 docstrings, added 0 inline comments.
-* [ ] src/core/EvaluationTypes.h
-* [ ] src/core/Fen.h | src/core/Fen.cpp
-* [ ] src/core/Game.h | src/core/Game.cpp
-* [ ] src/core/Logger.h | src/core/Logger.cpp
-* [ ] src/core/Move.h | src/core/Move.cpp
-* [ ] src/core/MoveList.h
+* [ ] src/main.cpp 
+* [ ] src/core/Attacks.h | src/core/Attacks.cpp
+* [ ] src/core/Bitboard.h | src/core/Bitboard.cpp 
+* [ ] src/core/Board.h | src/core/Board.cpp 
+* [ ] src/core/ChessAI.h | src/core/ChessAI.cpp 
+* [ ] src/core/ChessTypes.h 
+* [ ] src/core/EvaluationTypes.h 
+* [ ] src/core/Fen.h | src/core/Fen.cpp 
+* [ ] src/core/Game.h | src/core/Game.cpp 
+* [ ] src/core/Logger.h | src/core/Logger.cpp 
+* [ ] src/core/Move.h | src/core/Move.cpp 
+* [ ] src/core/MoveList.h 
 * [ ] src/core/PieceSquareTables.inc
 * [ ] src/core/TranspositionTable.h | src/core/TranspositionTable.cpp
 * [ ] src/core/Zobrist.h

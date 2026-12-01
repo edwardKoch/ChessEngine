@@ -16,28 +16,33 @@
 class Logger
 {
 public:
-    // @purpose: Enables the Logger
-    // @parameters: None
-    // @return: None
+    /**
+     * @brief Enables the Logger.
+     * @note This function sets the logger's enabled status to true.
+     */
     static void enable();
 
-    // @purpose: Disables the Logger
-    // @parameters: None
-    // @return: None
+    /**
+     * @brief Disables the Logger.
+     * @note This function sets the logger's enabled status to false.
+     */
     static void disable();
 
-    // @purpose:Restores the Logger to the status before the last Enable or Disable
-    // @parameters: None
-    // @return: None
+    /**
+     * @brief Restores the Logger to the status before the last Enable or Disable.
+     * @note This function resets the logger's enabled status to its last known state.
+     */
     static void restore();
 
-    // @purpose: Prints a log messge to the console
-    // @parameters: printf-style parameters
-    // @return: None
+    /**
+     * @brief Prints a log message to the console.
+     * @param msg printf-style format string.
+     * @param ... Additional arguments to be formatted into the message.
+     * @note This function prints the message to the console if the logger is enabled.
+     */
     static void log(const char* msg, ...);
 
 private:
-
     // Only prints if the Logger is enabled
     static bool enabled;
 
@@ -47,7 +52,7 @@ private:
     // Default Constructor
     Logger();
 
-    // Defautl Destructor
+    // Default Destructor
     ~Logger();
 };
 

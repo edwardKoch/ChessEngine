@@ -12,21 +12,21 @@
 #pragma once
 
 // Piece Scores
-const int PAWN_SCORE = 100;
-const int KNIGHT_SCORE = 305; // 1 Knight is better than 3 Pawns
-const int BISHOP_SCORE = 325;
-const int ROOK_SCORE = 530; // 1 Rook is better than a Minor Piece and 2 Pawns
-const int QUEEN_SCORE = 900;
-const int KING_SCORE = 20000;
+const int PAWN_SCORE = 100; // Base score for a pawn
+const int KNIGHT_SCORE = 305; // Score for a knight, better than 3 pawns
+const int BISHOP_SCORE = 325; // Score for a bishop
+const int ROOK_SCORE = 530; // Score for a rook, better than a minor piece and 2 pawns
+const int QUEEN_SCORE = 900; // Score for a queen
+const int KING_SCORE = 20000; // Score for a king
 
-const int PROTECTION_SCORE = 1; // Give points for protecting more pieces
-const int MOBILITY_SCORE = 2; // Give points for being able to move
+const int PROTECTION_SCORE = 1; // Score for protecting a piece
+const int MOBILITY_SCORE = 2; // Score for piece mobility
 
-const int CHECK_SCORE = 50; // Being in check is Rough
+const int CHECK_SCORE = 50; // Penalty for being in check
 
-const int WIN_SCORE = 25000; // Incentivise Winning
-const int LOSE_SCORE = -25000; // Deincentivise Losing
-const int DRAW_SCORE = -200; // Slightly Deincentivise drawing
+const int WIN_SCORE = 25000; // Score for winning the game
+const int LOSE_SCORE = -25000; // Penalty for losing the game
+const int DRAW_SCORE = -200; // Slight penalty for drawing the game
 
 // Index the piece scores by type of piece
 const int PieceScores[NUM_PIECES] =
@@ -38,6 +38,7 @@ const int PieceScores[NUM_PIECES] =
     QUEEN_SCORE,
     KING_SCORE
 };
+
 // Modify the scores, positive for white, negative for black
 const int ScoreModifier[BLACK + 1] = { 1, -1 };
 

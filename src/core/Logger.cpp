@@ -17,35 +17,41 @@
 bool Logger::enabled = true;
 bool Logger::lastStatus = false;
 
-// @purpose: Enables the Logger
-// @parameters: None
-// @return: None
+/**
+ * @brief Enables the Logger.
+ * @note This function sets the logger's enabled status to true.
+ */
 void Logger::enable()
 {
 	lastStatus = enabled;
     enabled = true;
 }
 
-// @purpose: Disables the Logger
-// @parameters: None
-// @return: None
+/**
+ * @brief Disables the Logger.
+ * @note This function sets the logger's enabled status to false.
+ */
 void Logger::disable()
 {
 	lastStatus = enabled;
     enabled = false;
 }
 
-// @purpose:Restores the Logger to the status before the last Enable or Disable
-// @parameters: None
-// @return: None
+/**
+ * @brief Restores the Logger to the status before the last Enable or Disable.
+ * @note This function resets the logger's enabled status to its last known state.
+ */
 void Logger::restore()
 {
 	enabled = lastStatus;
 }
 
-// @purpose: Prints a log messge to the console
-// @parameters: printf-style parameters
-// @return: None
+/**
+ * @brief Prints a log message to the console.
+ * @param msg printf-style format string.
+ * @param ... Additional arguments to be formatted into the message.
+ * @note This function prints the message to the console if the logger is enabled.
+ */
 void Logger::log(const char* msg, ...)
 {
     if (!enabled) return;

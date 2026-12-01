@@ -21,7 +21,9 @@
 #include "core/Logger.h"
 #include "core/Move.h"
 
-// Default Constructor
+/**
+ * @brief Default constructor for the Game class.
+ */
 Game::Game()
     : board(new Board(Chess::startingFen)),
       mode(CVC),
@@ -40,24 +42,27 @@ Game::Game()
 
 }
 
-// Default Destructor
+/**
+ * @brief Default destructor for the Game class.
+ */
 Game::~Game()
 {
 
 }
 
-// @purpose: Sets the fen of the board to play on
-// @parameters: fen string
-// @return: None
+/**
+ * @brief Sets the FEN (Forsyth-Edwards Notation) string for the board.
+ * @param fen The FEN string representing the board state.
+ */
 void Game::setFen(const char* fen)
 {
     delete board;
     board = new Board(fen);
 }
 
-// @purpose: Draws Chess Board and handles turns/move making
-// @parameters: None
-// @return: None
+/**
+ * @brief Starts the game loop, drawing the board and handling turns/move making.
+ */
 void Game::play()
 {
     sf::RenderWindow* window = drawer->getWindow();
@@ -135,9 +140,10 @@ void Game::play()
     }
 }
 
-// @purpose: Asks the User to select game settings
-// @parameters: None
-// @return: True if valid options, false otherwise
+/**
+ * @brief Prompts the user to select game settings.
+ * @return True if valid options are selected, false otherwise.
+ */
 bool Game::getSettings()
 {
     enum Menus
@@ -211,9 +217,10 @@ bool Game::getSettings()
     return true;
 }
 
-// @purpose: Asks the User to select PVP settings
-// @parameters: None
-// @return: True if start is pressed, false if right click
+/**
+ * @brief Prompts the user to select PVP (Player vs Player) settings.
+ * @return True if the start button is pressed, false if the right click is performed.
+ */
 bool Game::getPvpSettings()
 {
     whiteAIEnabled = false;
@@ -222,9 +229,10 @@ bool Game::getPvpSettings()
     return true;
 }
 
-// @purpose: Asks the User to select PVP settings
-// @parameters: None
-// @return: True if start is pressed, false if right click
+/**
+ * @brief Prompts the user to select PVC (Player vs Computer) settings.
+ * @return True if the start button is pressed, false if the right click is performed.
+ */
 bool Game::getPvcSettings()
 {
     int aiStrength = 1;
@@ -314,9 +322,10 @@ bool Game::getPvcSettings()
     return false;
 }
 
-// @purpose: Asks the User to select PVP settings
-// @parameters: None
-// @return: True if start is pressed, false if right click
+/**
+ * @brief Prompts the user to select CVC (Computer vs Computer) settings.
+ * @return True if the start button is pressed, false if the right click is performed.
+ */
 bool Game::getCvcSettings()
 {
     int aiModifier = 1;
@@ -347,7 +356,7 @@ bool Game::getCvcSettings()
                 // Get the Square that was clicked on
                 Squares sq = drawer->mouseToSquare(event);
 
-                // Get the White AI Strenght
+                // Get the White AI Strength
                 if (sq / Chess::NumRanks == 2)
                 {
                     int file = sq % Chess::NumFiles;
@@ -383,9 +392,10 @@ bool Game::getCvcSettings()
     return false;
 }
 
-// @purpose: Processes a Mousclick Input
-// @parameters: Event to process
-// @return: None
+/**
+ * @brief Processes a mouse click event.
+ * @param event The SFML event to process.
+ */
 void Game::processMouseClick(sf::Event event)
 {
     // Handle Left Clicks to select pieces and moves
@@ -401,9 +411,10 @@ void Game::processMouseClick(sf::Event event)
     return;
 }
 
-// @purpose: Processes a Left Click Input
-// @parameters: Event to process
-// @return: None
+/**
+ * @brief Processes a left click event.
+ * @param event The SFML event to process.
+ */
 void Game::processLeftClick(sf::Event event)
 {
     // Get the Square that was clicked on
@@ -455,9 +466,10 @@ void Game::processLeftClick(sf::Event event)
     }
 }
 
-// @purpose: Gets a piece from the baord at a given square
-// @parameters: Square to get the piece
-// @return: None
+/**
+ * @brief Selects a piece at a given square.
+ * @param sq The square from which to select the piece.
+ */
 void Game::selectPieceAt(Squares sq)
 {
     if (!board->isSquareEmpty(sq) && board->getPieceColorAt(sq) == board->fen.activeColor)
@@ -472,9 +484,10 @@ void Game::selectPieceAt(Squares sq)
     }
 }
 
-// @purpose: Processes a Right Click Input
-// @parameters: Event to process
-// @return: None
+/**
+ * @brief Processes a right click event.
+ * @param event The SFML event to process.
+ */
 void Game::processRightClick(sf::Event event)
 {
     (void)event;
@@ -494,9 +507,11 @@ void Game::processRightClick(sf::Event event)
     }
 }
 
-// @purpose: Moves a piece to a square and update game state
-// @parameters: Start square, End square to move to
-// @return: None
+/**
+ * @brief Moves a piece from a start square to an end square.
+ * @param start The starting square of the piece.
+ * @param end The ending square of the piece.
+ */
 void Game::makeMove(Squares start, Squares square)
 {
     char pawnPromotion = '\0';

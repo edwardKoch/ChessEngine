@@ -14,27 +14,39 @@
 
 #include "core/ChessTypes.h"
 
+/**
+ * @brief Class to handle FEN (Forsyth-Edwards Notation) parsing and construction.
+ */
 class Fen
 {
 public:
-    // Default Constructor
-    // @parameters: const char* Fen String
+    /**
+     * @brief Constructor that initializes the Fen object with a given FEN string.
+     * @param fenString The FEN string to parse.
+     */
     Fen(const char* fenString);
 
-    // Default Constructor
+    /**
+     * @brief Default constructor that initializes an empty Fen object.
+     */
     Fen();
 
-    // Default Destructor
+    /**
+     * @brief Destructor for the Fen class.
+     */
     ~Fen();
 
-    // @purpose: Reads in a FEN and populates the member variables
-    // @parameters: const char* Fen String
-    // @return: None
+    /**
+     * @brief Parses a FEN string and populates the member variables.
+     * @param fenString The FEN string to parse.
+     */
     void parseFen(const char* fenString);
 
-    // @purpose: Constructs a FEN based on the current state of the variables
-    // @parameters: const char* fen representation of the pieces
-    // @return: const char* Fen String
+    /**
+     * @brief Constructs a FEN string based on the current state of the variables.
+     * @param pieces The FEN representation of the pieces.
+     * @return The constructed FEN string.
+     */
     const char* constructFen(const char* pieces);
 
     // Variables
@@ -54,11 +66,12 @@ public:
 
 private:
 
-    // @purpose: Parses a Fen enpassant square to a Squares type
-    // @parameters: file and rank as characters
-    // @return: None
+    /**
+     * @brief Parses a FEN enpassant square to a Squares type.
+     * @param file The file character of the enpassant square.
+     * @param rank The rank character of the enpassant square.
+     */
     void parseEnPassant(char file, char rank);
 };
 
 #endif // FEN_H
-

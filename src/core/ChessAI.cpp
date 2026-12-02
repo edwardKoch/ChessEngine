@@ -592,7 +592,6 @@ int ChessAI::calculateProtectionScore(Board* board)
  */
 int ChessAI::calculateCheckScore(Board* board)
 {
-
     // Check if the Black King is check
     if (!board->getCheckPaths(BLACK)->empty())
     {

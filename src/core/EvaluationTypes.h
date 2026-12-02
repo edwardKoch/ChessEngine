@@ -1,14 +1,13 @@
-//-------------------------------------------------------
-//
-// File: EvaluationTypes.h
-// Author: Edward Koch
-// Description: Holds the Definitions of Evaluations types
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    04/10/23    Initial Creation of Evaluation Types
-//-------------------------------------------------------
+/**
+ * @file EvaluationTypes.h
+ * @author Edward Koch
+ * @brief Holds the Definitions of Evaluation types
+ *
+ * Revision History
+ * Author    Date    Description
+ * E. Koch    04/10/23    Initial Creation of Evaluation Types
+ */
+
 #pragma once
 
 // Piece Scores

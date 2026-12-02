@@ -38,6 +38,7 @@ namespace Attacks {
 
     /**
      * @brief Initializes all precomputed attack tables for knights, kings, and pawns.
+     * @return void
      * @note Must be called once before any attack query is made (called automatically inside Board::initializeBoard). Calling this multiple times is safe – it is guarded by a static flag.
      */
     void initAttacks() {

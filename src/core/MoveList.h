@@ -28,7 +28,7 @@ public:
      */
     void add(Move m) {
         if (count < 256) {
-            moves[count++] = m;
+            moves[count++] = m; // Add move to the list if not at capacity
         }
     }
 

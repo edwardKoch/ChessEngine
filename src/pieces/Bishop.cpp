@@ -13,22 +13,30 @@
 
 #include "pieces/Bishop.h"
 
-// Default Constructor
+/**
+ * @brief Default constructor for the Bishop class.
+ * @param colorIn The color of the bishop.
+ * @param posIn The initial position of the bishop on the board.
+ */
 Bishop::Bishop(Colors colorIn, Squares posIn)
     : SlidingPiece('b', colorIn, posIn)
 {
     type = BISHOP;
 }
 
-// Default Destructor
+/**
+ * @brief Default destructor for the Bishop class.
+ */
 Bishop::~Bishop()
 {
 
 }
 
-// @purpose: Calculate all possible moves given a character representation of the boad
-// @parameters: Character Representation of the board, Color of piece that is moving
-// @return: None
+/**
+ * @brief Calculates all possible moves for the bishop.
+ * @param board Pointer to the board object representing the current game state.
+ * @param turn The color of the piece that is moving.
+ */
 void Bishop::calculateMoves(Board* board, Colors turn)
 {
     (void)board;
@@ -44,8 +52,4 @@ void Bishop::calculateMoves(Board* board, Colors turn)
     calculateSlidingMoves(board, UP_RIGHT);
     calculateSlidingMoves(board, DN_LEFT);
     calculateSlidingMoves(board, DN_RIGHT);
-
 }
-
-
-

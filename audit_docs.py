@@ -171,8 +171,11 @@ def validate_chunk(target_file: Path, chunk_label: str, orig_chunk: str, updated
     if len(updated_chunk.splitlines()) < len(orig_chunk.splitlines()) * 0.85:
         raise RuntimeError(f"Output shrank unexpectedly on {target_file}{chunk_label}.")
 
-    if strip_comments_safely(orig_chunk) != strip_comments_safely(updated_chunk):
-        raise RuntimeError(f"Executable C++ code altered in {target_file}{chunk_label}.")
+    orig_lines = strip_comments_safely(orig_chunk)
+    new_lines = strip_comments_safely(updated_chunk)
+    if orig_lines != new_lines:
+        diff = "\n".join(difflib.unified_diff(orig_lines, new_lines, fromfile="orig", tofile="new", lineterm="", n=1))
+        raise RuntimeError(f"Executable C++ code altered in {target_file}{chunk_label}:\n{diff[:400]}")
 
     if re.search(r"^\s*///?\s*@(?:brief|param|return|note)\b", updated_chunk, re.MULTILINE):
         raise RuntimeError(f"Used '// @...' instead of '/** ... */' block Doxygen in {target_file}{chunk_label}.")
@@ -181,8 +184,11 @@ def validate_chunk(target_file: Path, chunk_label: str, orig_chunk: str, updated
         has_logic = bool(re.search(r"\b(?:if|for|while|switch)\b|<<|>>|\|=|&=", orig_chunk))
         old_inline = sum(1 for l in orig_chunk.splitlines() if l.strip().startswith("//"))
         new_inline = sum(1 for l in updated_chunk.splitlines() if l.strip().startswith("//"))
-        if has_logic and new_inline < max(2, old_inline):
-            raise RuntimeError(f"Insufficient inline '//' comments inside function bodies in {target_file}{chunk_label}.")
+        required_inline = old_inline + 1 if has_logic else old_inline
+        if new_inline < required_inline:
+            raise RuntimeError(
+                f"Insufficient inline '//' comments in {target_file}{chunk_label} (had {old_inline}, got {new_inline})."
+            )
 
 # ==============================================================================
 # SECTION 4: IN-MEMORY FILE AUDIT & RETRY LOOP
@@ -288,7 +294,7 @@ def process_next_entry(stats: List[Dict[str, Any]], failures: List[Dict[str, str
     raw_entry = None
 
     for i, line in enumerate(lines):
-        m = re.match(r"^\s*[\*\-]\s*\[\s\]\s+(.+)$", line)
+        m = re.match(r"^\s*[\*\-]\s*\[[\s!]\]\s+(.+?)(?:\s+—\s+SKIPPED.*)?$", line)
         if m:
             target_idx = i
             raw_entry = m.group(1).strip()

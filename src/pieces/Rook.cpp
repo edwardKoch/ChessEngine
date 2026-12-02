@@ -14,22 +14,30 @@
 #include "core/ChessTypes.h"
 #include "pieces/Rook.h"
 
-// Default Constructor
+/**
+ * @brief Default constructor for the Rook class.
+ * @param colorIn The color of the rook.
+ * @param posIn The initial position of the rook on the board.
+ */
 Rook::Rook(Colors colorIn, Squares posIn)
     : SlidingPiece('r', colorIn, posIn)
 {
     type = ROOK;
 }
 
-// Default Destructor
+/**
+ * @brief Default destructor for the Rook class.
+ */
 Rook::~Rook()
 {
 
 }
 
-// @purpose: Calculate all possible moves given a character representation of the boad
-// @parameters: Character Representation of the board, Color of piece that is moving
-// @return: None
+/**
+ * @brief Calculates all possible moves for the rook.
+ * @param board Pointer to the board object representing the current game state.
+ * @param turn The color of the piece that is moving.
+ */
 void Rook::calculateMoves(Board* board, Colors turn)
 {
     (void)board;
@@ -45,7 +53,4 @@ void Rook::calculateMoves(Board* board, Colors turn)
     calculateSlidingMoves(board, DOWN);
     calculateSlidingMoves(board, LEFT);
     calculateSlidingMoves(board, RIGHT);
-
 }
-
-

@@ -18,19 +18,34 @@
 
 #include "pieces/SlidingPiece.h"
 
+/**
+ * @brief Represents a Rook chess piece.
+ * Rooks slide orthogonally any number of squares along the four
+ * cardinal rays (up, down, left, right), stopping when they hit
+ * the board edge or an occupied square (capturing if enemy).
+ * Movement is delegated to SlidingPiece::calculateSlidingMoves().
+ */
 class Rook : public SlidingPiece
 {
 public:
 
-    // Default Constructor
+    /**
+     * @brief Default constructor for the Rook class.
+     * @param colorIn The color of the rook.
+     * @param posIn The initial position of the rook on the board.
+     */
     Rook(Colors colorIn, Squares posIn);
 
-    // Default Destructor
+    /**
+     * @brief Default destructor for the Rook class.
+     */
     ~Rook();
 
-    // @purpose: Calculate all possible moves given a character representation of the boad
-    // @parameters: Character Representation of the board, Color of piece that is moving
-    // @return: None
+    /**
+     * @brief Calculates all possible moves for the rook.
+     * @param board Pointer to the board object representing the current game state.
+     * @param turn The color of the piece that is moving.
+     */
     virtual void calculateMoves(Board* board, Colors turn);
 
 private:

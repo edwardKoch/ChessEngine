@@ -1,34 +1,34 @@
 ﻿#### Documentation Audit Progress
 
-* [ ] src/main.cpp 
-* [ ] src/core/Attacks.h | src/core/Attacks.cpp
-* [ ] src/core/Bitboard.h | src/core/Bitboard.cpp 
-* [ ] src/core/Board.h | src/core/Board.cpp 
-* [ ] src/core/ChessAI.h | src/core/ChessAI.cpp 
-* [ ] src/core/ChessTypes.h 
-* [ ] src/core/EvaluationTypes.h 
-* [ ] src/core/Fen.h | src/core/Fen.cpp 
-* [ ] src/core/Game.h | src/core/Game.cpp 
-* [ ] src/core/Logger.h | src/core/Logger.cpp 
-* [ ] src/core/Move.h | src/core/Move.cpp 
-* [ ] src/core/MoveList.h 
-* [ ] src/core/PieceSquareTables.inc
-* [ ] src/core/TranspositionTable.h | src/core/TranspositionTable.cpp
-* [ ] src/core/Zobrist.h
-* [ ] src/pieces/Bishop.h | src/pieces/Bishop.cpp
-* [ ] src/pieces/King.h | src/pieces/King.cpp
-* [ ] src/pieces/Knight.h | src/pieces/Knight.cpp
-* [ ] src/pieces/Pawn.h | src/pieces/Pawn.cpp
-* [ ] src/pieces/Piece.h | src/pieces/Piece.cpp
-* [ ] src/pieces/Queen.h | src/pieces/Queen.cpp
-* [ ] src/pieces/Rook.h | src/pieces/Rook.cpp
-* [ ] src/pieces/SlidingPiece.h | src/pieces/SlidingPiece.cpp
-* [ ] src/tests/PerfTest.h | src/tests/PerfTest.cpp
-* [ ] src/tests/unit/TestBitboards.cpp
-* [ ] src/tests/unit/TestBoardState.cpp
-* [ ] src/tests/unit/TestFen.cpp
-* [ ] src/tests/unit/TestMoveGen.cpp
-* [ ] src/ui/ChessGraphics.h | src/ui/ChessGraphics.cpp
+* [x] src/main.cpp — Audited 2 docstrings; added 0 inline comments. (41.8s)
+* [x] src/core/Attacks.h | src/core/Attacks.cpp — Audited 7 docstrings; added 0 inline comments. (2m 30.6s)
+* [x] src/core/Bitboard.h | src/core/Bitboard.cpp — Audited 1 docstrings; added 0 inline comments. (51.1s)
+* [x] src/core/Board.h | src/core/Board.cpp — Audited 36 docstrings; added 0 inline comments. (10m 20.5s)
+* [x] src/core/ChessAI.h | src/core/ChessAI.cpp — Audited 16 docstrings; added 0 inline comments. (4m 23.6s)
+* [x] src/core/ChessTypes.h — Audited 16 docstrings; added 0 inline comments. (44.1s)
+* [x] src/core/EvaluationTypes.h — Audited 1 docstrings; added 0 inline comments. (15.3s)
+* [x] src/core/Fen.h | src/core/Fen.cpp — Audited 6 docstrings; added 0 inline comments. (1m 37.5s)
+* [!] src/core/Game.h | src/core/Game.cpp — SKIPPED after retries (Executable C++ code altered in src\core\Game.cpp (chunk 1/2):)
+* [x] src/core/Logger.h | src/core/Logger.cpp — Audited 4 docstrings; added 0 inline comments. (25.6s)
+* [!] src/core/Move.h | src/core/Move.cpp — SKIPPED after retries (Insufficient inline '//' comments inside function bodies in src\core\Move.cpp.)
+* [x] src/core/MoveList.h — Audited 12 docstrings; added 0 inline comments. (33.3s)
+* [!] src/core/PieceSquareTables.inc — SKIPPED after retries (Executable C++ code altered in src\core\PieceSquareTables.inc.)
+* [!] src/core/TranspositionTable.h | src/core/TranspositionTable.cpp — SKIPPED after retries (Insufficient inline '//' comments inside function bodies in src\core\TranspositionTable.cpp.)
+* [x] src/core/Zobrist.h — Audited 6 docstrings; added 0 inline comments. (20.7s)
+* [x] src/pieces/Bishop.h | src/pieces/Bishop.cpp — Audited 3 docstrings; added 0 inline comments. (27.5s)
+* [!] src/pieces/King.h | src/pieces/King.cpp — SKIPPED after retries (Insufficient inline '//' comments inside function bodies in src\pieces\King.cpp.)
+* [!] src/pieces/Knight.h | src/pieces/Knight.cpp — SKIPPED after retries (Insufficient inline '//' comments inside function bodies in src\pieces\Knight.cpp.)
+* [!] src/pieces/Pawn.h | src/pieces/Pawn.cpp — SKIPPED after retries (Insufficient inline '//' comments inside function bodies in src\pieces\Pawn.cpp.)
+* [!] src/pieces/Piece.h | src/pieces/Piece.cpp — SKIPPED after retries (Insufficient inline '//' comments inside function bodies in src\pieces\Piece.cpp.)
+* [x] src/pieces/Queen.h | src/pieces/Queen.cpp — Audited 3 docstrings; added 0 inline comments. (29.5s)
+* [x] src/pieces/Rook.h | src/pieces/Rook.cpp — Audited 3 docstrings; added 0 inline comments. (28.0s)
+* [!] src/pieces/SlidingPiece.h | src/pieces/SlidingPiece.cpp — SKIPPED after retries (Insufficient inline '//' comments inside function bodies in src\pieces\SlidingPiece.cpp.)
+* [!] src/tests/PerfTest.h | src/tests/PerfTest.cpp — SKIPPED after retries (Insufficient inline '//' comments inside function bodies in src\tests\PerfTest.cpp.)
+* [x] src/tests/unit/TestBitboards.cpp — Audited 3 docstrings; added 9 inline comments. (18.0s)
+* [x] src/tests/unit/TestBoardState.cpp — Audited 3 docstrings; added 2 inline comments. (12.7s)
+* [x] src/tests/unit/TestFen.cpp — Audited 3 docstrings; added 0 inline comments. (21.9s)
+* [x] src/tests/unit/TestMoveGen.cpp — Audited 4 docstrings; added 0 inline comments. (24.5s)
+* [!] src/ui/ChessGraphics.h | src/ui/ChessGraphics.cpp — SKIPPED after retries (Insufficient inline '//' comments inside function bodies in src\ui\ChessGraphics.cpp (chunk 1/3).)
 
 ## Flagged Issues
 

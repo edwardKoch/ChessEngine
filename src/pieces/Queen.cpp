@@ -13,22 +13,30 @@
 
 #include "pieces/Queen.h"
 
-// Default Constructor
+/**
+ * @brief Default constructor for the Queen class.
+ * @param colorIn The color of the queen.
+ * @param posIn The initial position of the queen on the board.
+ */
 Queen::Queen(Colors colorIn, Squares posIn)
     : SlidingPiece('q', colorIn, posIn)
 {
     type = QUEEN;
 }
 
-// Default Destructor
+/**
+ * @brief Default destructor for the Queen class.
+ */
 Queen::~Queen()
 {
 
 }
 
-// @purpose: Calculate all possible moves given a character representation of the boad
-// @parameters: Character Representation of the board, Color of piece that is moving
-// @return: None
+/**
+ * @brief Calculate all possible moves for the queen.
+ * @param board Pointer to the board object representing the current game state.
+ * @param turn The color of the piece that is moving.
+ */
 void Queen::calculateMoves(Board* board, Colors turn)
 {
     (void)board;
@@ -40,14 +48,12 @@ void Queen::calculateMoves(Board* board, Colors turn)
     protecting.reserve(8);
 
     // Calculate moves in all possible directions
-    calculateSlidingMoves(board, UP);
-    calculateSlidingMoves(board, DOWN);
-    calculateSlidingMoves(board, LEFT);
-    calculateSlidingMoves(board, RIGHT);
-    calculateSlidingMoves(board, UP_LEFT);
-    calculateSlidingMoves(board, UP_RIGHT);
-    calculateSlidingMoves(board, DN_LEFT);
-    calculateSlidingMoves(board, DN_RIGHT);
-
+    calculateSlidingMoves(board, UP);        // Calculate moves upwards
+    calculateSlidingMoves(board, DOWN);      // Calculate moves downwards
+    calculateSlidingMoves(board, LEFT);      // Calculate moves to the left
+    calculateSlidingMoves(board, RIGHT);     // Calculate moves to the right
+    calculateSlidingMoves(board, UP_LEFT);   // Calculate moves diagonally up-left
+    calculateSlidingMoves(board, UP_RIGHT);  // Calculate moves diagonally up-right
+    calculateSlidingMoves(board, DN_LEFT);   // Calculate moves diagonally down-left
+    calculateSlidingMoves(board, DN_RIGHT);  // Calculate moves diagonally down-right
 }
-

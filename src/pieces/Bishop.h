@@ -18,19 +18,34 @@
 
 #include "pieces/SlidingPiece.h"
 
+/**
+ * @brief Represents a Bishop chess piece.
+ * @details Bishops slide diagonally any number of squares along the four
+ *          diagonal rays (up-left, up-right, down-left, down-right), stopping
+ *          when they hit the board edge or an occupied square (capturing if enemy).
+ *          Movement is delegated to SlidingPiece::calculateSlidingMoves().
+ */
 class Bishop : public SlidingPiece
 {
 public:
 
-    // Default Constructor
+    /**
+     * @brief Default constructor for the Bishop class.
+     * @param colorIn The color of the bishop.
+     * @param posIn The initial position of the bishop on the board.
+     */
     Bishop(Colors colorIn, Squares posIn);
 
-    // Default Destructor
+    /**
+     * @brief Default destructor for the Bishop class.
+     */
     ~Bishop();
 
-    // @purpose: Calculate all possible moves given a character representation of the boad
-    // @parameters: Character Representation of the board, Color of piece that is moving
-    // @return: None
+    /**
+     * @brief Calculates all possible moves for the bishop.
+     * @param board Pointer to the board object representing the current game state.
+     * @param turn The color of the piece that is moving.
+     */
     virtual void calculateMoves(Board* board, Colors turn);
 
 private:

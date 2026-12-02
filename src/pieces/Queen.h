@@ -17,19 +17,33 @@
 
 #include "pieces/SlidingPiece.h"
 
+/**
+ * @brief Represents a Queen chess piece.
+ * Queens combine the movement of a rook and bishop: they slide
+ * along all eight rays (four orthogonal + four diagonal) any number
+ * of squares. Movement is delegated to SlidingPiece::calculateSlidingMoves().
+ */
 class Queen : public SlidingPiece
 {
 public:
 
-    // Default Constructor
+    /**
+     * @brief Default constructor for the Queen class.
+     * @param colorIn The color of the queen.
+     * @param posIn The initial position of the queen on the board.
+     */
     Queen(Colors colorIn, Squares posIn);
 
-    // Default Destructor
+    /**
+     * @brief Default destructor for the Queen class.
+     */
     ~Queen();
 
-    // @purpose: Calculate all possible moves given a character representation of the boad
-    // @parameters: Character Representation of the board, Color of piece that is moving
-    // @return: None
+    /**
+     * @brief Calculate all possible moves for the queen.
+     * @param board Pointer to the board object representing the current game state.
+     * @param turn The color of the piece that is moving.
+     */
     virtual void calculateMoves(Board* board, Colors turn);
 
 private:

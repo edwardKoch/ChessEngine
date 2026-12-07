@@ -115,29 +115,22 @@ To track performance improvements across optimizations (bitboard board represent
 
 ## Future Improvements
 
-As part of our agentic workflow roadmap, we methodically inspect the codebase and plan the following comprehensive enhancements and future improvements:
+As part of our agentic workflow roadmap (see [plan.md](plan.md)), we methodically inspect the codebase and plan the following remaining enhancements and future improvements:
 
 1. **Search & AI Optimizations**:
-   * **Transposition Table (Hash Table)**: Implement Zobrist hashing and a transposition table to cache evaluated positions, track node types (exact, lower bound, upper bound), and avoid redundant subtree searches.
-   * **Iterative Deepening**: Upgrade fixed-depth searches to iterative deepening with time management and principal variation (PV) collection, feeding move ordering heuristics (killer moves, history heuristic) for deeper searches.
-   * **Quiescence Search**: Extend leaf-node evaluations with quiescence search to evaluate captures and tactical sequences, thereby eliminating the horizon effect.
-   * **Advanced Move Ordering**: Sort moves using Principal Variation (PV) table, Hash move from Transposition Table, MVV-LVA (Most Valuable Victim - Least Valuable Aggressor) for captures, and killer moves.
+   * **16-Byte Transposition Table & Incremental Zobrist Hashing**: Upgrade the unintegrated `TranspositionTable` / `Zobrist` prototypes to a compact 16-byte `TTEntry` contract with mate-score ply normalization, and wire incremental Zobrist hashing into `Board::makeMove()` / `Board::undoMove()`.
+   * **Iterative Deepening, PVS, NMP & LMR**: Upgrade fixed-depth `miniMax` to iterative deepening with Principal Variation Search (PVS), Null Move Pruning (NMP), and Late Move Reductions (LMR), replacing `Board::clone()` in recursive search with single-board `makeMove()`/`undoMove()`.
+   * **Quiescence Search & Advanced Move Ordering**: Extend leaf-node evaluations with quiescence search (with delta pruning and check evasions) to eliminate the horizon effect, and sort moves using TT hash move, MVV-LVA captures, killer moves, and history heuristics.
 
 2. **Advanced Evaluation & Heuristics**:
-   * **Tapered Evaluation**: Phased evaluation weights transitioning smoothly between opening/middlegame and endgame phase tables based on remaining material.
-   * **Pawn Structure & King Safety**: Advanced scoring for passed, isolated, and doubled pawns, open files for rooks, and king shelter/pawn storm metrics.
-   * **Complete Protection Score**: Fully implement friendly piece protection and attack/defense evaluation (`ChessAI::calculateProtectionScore()`).
+   * **Tapered Evaluation**: Replace static evaluation tables with phased middlegame/endgame PeSTO-style piece-square tables and smooth phase interpolation (`Evaluation::evaluate`).
+   * **Pawn Structure, Bishop Pair & Rook Open Files**: Add bitboard-based scoring for doubled/isolated/passed pawns, bishop pair bonuses, and open/semi-open rook files.
+   * **Complete Protection & PSQT Evaluation**: Replace the currently stubbed `ChessAI::calculateProtectionScore()` and `ChessAI::getPsqtModifier()` (which return `0`) and remove residual `src/pieces/Piece.h` includes from `ChessAI` and `PerfTest`.
 
-3. **Performance & Architecture Refactoring**:
-   * **Bitboard Board Representation**: Explore upgrading or augmenting array-based board representation with 64-bit bitboards for blazing-fast parallel sliding piece attacks and move generation.
-   * **Multi-threaded Search (SMP - Approach 1: Root Parallelism)**: Implement parallel alpha-beta search at the root using C++ threads (`std::thread` / `std::async`).
-     * *Architectural Plan*:
-       1. **Move Partitioning**: Generate and order root moves in `ChessAI::getBestMove()`.
-       2. **Thread Isolation**: Provide each worker thread with a cloned or FEN-initialized independent `Board` instance to avoid mutex contention on mutable board state arrays (`Board::board`, `moveHistory`, etc.).
-       3. **Subtree Evaluation**: Execute `miniMax()` on respective root move subtrees in parallel across available CPU cores (`std::hardware_concurrency()`).
-       4. **Result Aggregation**: Gather evaluations and principal variations from all worker threads at the root, picking the absolute best move.
+3. **Performance & Parallel Search**:
+   * **Lazy SMP Multithreaded Search (`SearchPool`)**: Upgrade the current `std::async` + `Board::clone()` root parallelism in `ChessAI::getBestMove()` to a persistent `SearchPool` with worker threads sharing a lockless `TranspositionTable`.
 
 4. **Testing, Benchmarking & Tooling**:
-   * **High-Resolution Benchmarking**: Microsecond/millisecond timing with precise Nodes Per Second (NPS) reporting and comparative benchmarks.
-   * **UCI Protocol Support**: Universal Chess Interface (UCI) protocol support for seamless integration with external chess GUIs (Arena, CuteChess, Lichess bot, etc.).
-   * **Automated Regression CI**: Add automated test workflows to run `perft` checks on every commit.
+   * **Expanded Unit Test Coverage**: Add Catch2 unit tests for the 16-byte Transposition Table, incremental Zobrist hashing/transpositions, and tapered evaluation (`TestTT.cpp`, `TestZobrist.cpp`, `TestEval.cpp`).
+   * **UCI Protocol Support**: Universal Chess Interface (UCI) protocol support (`--uci`) for seamless integration with external chess GUIs (Arena, CuteChess, Lichess bot, etc.).
+   * **Automated Regression CI**: Add a GitHub Actions workflow (`.github/workflows/ci.yml`) to build on Linux/Windows and run `ChessEngineTests` and `ChessEngine --perft 4` on every commit.

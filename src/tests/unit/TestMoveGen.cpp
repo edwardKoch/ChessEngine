@@ -1,3 +1,7 @@
+/**
+ * @file TestMoveGen.cpp
+ * @brief Catch2 unit tests for move generation edge cases (en passant, castling, pins).
+ */
 #include <catch2/catch_test_macros.hpp>
 #include "core/Board.h"
 #include "core/Move.h"

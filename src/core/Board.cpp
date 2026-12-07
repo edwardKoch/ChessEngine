@@ -1,14 +1,11 @@
-//-------------------------------------------------------
-//
-// File: Board.cpp
-// Author: Edward Koch
-// Description: Holds the definitions of the Board Class
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    03/03/23    Initial Creation of Board class
-//-------------------------------------------------------
+/**
+ * @file Board.cpp
+ * @author Edward Koch
+ * @brief Implements the Board class for bitboard state, move generation, and game rules.
+ *
+ * Revision History:
+ * - E. Koch | 03/03/23 | Initial Creation of Board class
+ */
 #include <iostream>
 #include <vector>
 

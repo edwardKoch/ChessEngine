@@ -1,14 +1,11 @@
-//-------------------------------------------------------
-//
-// File: ChessAI.cpp
-// Author: Edward Koch
-// Description: Holds the definitions of the ChessAI Class
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    04/10/23    Initial Creation of ChessAI class
-//-------------------------------------------------------
+/**
+ * @file ChessAI.cpp
+ * @author Edward Koch
+ * @brief Implements the ChessAI class for parallel alpha-beta search and position evaluation.
+ *
+ * Revision History:
+ * - E. Koch | 04/10/23 | Initial Creation of ChessAI class
+ */
 #include <algorithm>
 #include <stdlib.h>
 #include <time.h>

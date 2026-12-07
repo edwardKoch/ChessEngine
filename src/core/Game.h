@@ -1,14 +1,11 @@
-//-------------------------------------------------------
-//
-// File: Game.h
-// Author: Edward Koch
-// Description: Holds the declaration of the Game Class
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    03/05/23    Initial Creation of Game class
-//-------------------------------------------------------
+/**
+ * @file Game.h
+ * @author Edward Koch
+ * @brief Declares the Game class managing the main game loop, menus, and turn handling.
+ *
+ * Revision History:
+ * - E. Koch | 03/05/23 | Initial Creation of Game class
+ */
 #ifndef GAME_H
 #define GAME_H
 
@@ -113,55 +110,55 @@ private:
     ChessGraphics* drawer;
 
     /**
-     * @brief Prompts the user to select game settings.
-     * @return True if valid options are selected, false otherwise.
+     * @brief Prompts the user to select game settings from the main menu.
+     * @return True when a mode setup completes or if the window closes, false otherwise.
      */
     bool getSettings();
 
     /**
-     * @brief Prompts the user to select PVP (Player vs Player) settings.
-     * @return True if the start button is pressed, false if the right click is performed.
+     * @brief Configures settings for PVP (Player vs Player) mode by disabling both AIs.
+     * @return Always returns true.
      */
     bool getPvpSettings();
 
     /**
      * @brief Prompts the user to select PVC (Player vs Computer) settings.
-     * @return True if the start button is pressed, false if the right click is performed.
+     * @return True if the start button is clicked, false on right-click or window close.
      */
     bool getPvcSettings();
 
     /**
      * @brief Prompts the user to select CVC (Computer vs Computer) settings.
-     * @return True if the start button is pressed, false if the right click is performed.
+     * @return True if the start button is clicked, false on right-click or window close.
      */
     bool getCvcSettings();
 
     /**
-     * @brief Processes a mouse click event.
+     * @brief Processes a mouse click event and dispatches left or right click handlers.
      * @param event The SFML event to process.
      */
     void processMouseClick(sf::Event event);
 
     /**
-     * @brief Processes a left click event.
+     * @brief Processes a left click event for piece selection and move execution.
      * @param event The SFML event to process.
      */
     void processLeftClick(sf::Event);
 
     /**
-     * @brief Selects a piece at a given square.
+     * @brief Selects a piece at a given square if it belongs to the active color.
      * @param sq The square from which to select the piece.
      */
     void selectPieceAt(Squares sq);
 
     /**
-     * @brief Processes a right click event.
+     * @brief Processes a right click event to undo two plies and clear selection.
      * @param event The SFML event to process.
      */
     void processRightClick(sf::Event);
 
     /**
-     * @brief Moves a piece from a start square to an end square.
+     * @brief Finds and executes the matching legal move from start to end on the board.
      * @param start The starting square of the piece.
      * @param end The ending square of the piece.
      */

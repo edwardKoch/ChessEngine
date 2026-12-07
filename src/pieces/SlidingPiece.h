@@ -1,16 +1,11 @@
-//-------------------------------------------------------
-//
-// File: SlidingPiece.h
-// Author: Edward Koch
-// Description: Holds the declaration of the SlidingPiece Class
-//              This class simply to commonize the sliding piece 
-//              move generation across Queen, Rook, and Bishop
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    04/07/23    Initial Creation of SlidingPiece class
-//-------------------------------------------------------
+/**
+ * @file SlidingPiece.h
+ * @author Edward Koch
+ * @brief Declares the SlidingPiece class sharing ray-based move generation for Queen, Rook, and Bishop.
+ *
+ * Revision History:
+ * - E. Koch | 04/07/23 | Initial Creation of SlidingPiece class
+ */
 #ifndef SLIDING_PIECE_H
 #define SLIDING_PIECE_H
 
@@ -22,10 +17,17 @@ class Board;
 class SlidingPiece : public Piece
 {
 public:
-    // Default Constructor
+    /**
+     * @brief Constructs a SlidingPiece with its character identifier, color, and starting square.
+     * @param idIn Base character identifier for the piece type.
+     * @param colorIn Piece color (WHITE or BLACK).
+     * @param posIn Initial board square position.
+     */
     SlidingPiece(char idIn, Colors colorIn, Squares posIn);
 
-    // Default Destructor
+    /**
+     * @brief Destroys the SlidingPiece object.
+     */
     ~SlidingPiece();
 
 protected:
@@ -54,21 +56,27 @@ protected:
         9   // Down Right
     };
 
-    // @purpose: Calculate all possible sliding moves in one direction
-    // @parameters: Character Representation of the board, direction that the piece is going
-    // @return: None
+    /**
+     * @brief Calculates all legal sliding moves, pins, checks, and protected squares along one ray direction.
+     * @param board Pointer to the current Board state.
+     * @param dir Ray direction to traverse.
+     */
     void calculateSlidingMoves(Board* board, Direction dir);
 
 private:
 
-    // @purpose: Get the wrap file for a given direction
-    // @parameters: Direction to wrap
-    // @return: File index to check against wrapping
+    /**
+     * @brief Returns the file index that indicates board-edge wrap-around for a given ray direction.
+     * @param dir Ray direction being traversed.
+     * @return File index (0 or 7) triggering wrap-around termination, or 9 if vertical.
+     */
     int getWrapFile(Direction dir);
 
-    // @purpose: Check if any other of the same piece could move to the same square
-    // @parameters: Char board to search, Move to update
-    // @return: None
+    /**
+     * @brief Populates file/rank disambiguation on a sliding move if another friendly piece of the same type can reach the target square.
+     * @param charBoard 64-character board array to search for other matching pieces.
+     * @param move Move object to update with disambiguation characters.
+     */
     void addDisambiguations(const char* charBoard, Move& move);
 };
 

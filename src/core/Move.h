@@ -1,14 +1,11 @@
-//-------------------------------------------------------
-//
-// File: Move.h
-// Author: Edward Koch
-// Description: Holds the declaration of the Move Class
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    04/08/23    Initial Creation of Move class
-//-------------------------------------------------------
+/**
+ * @file Move.h
+ * @author Edward Koch
+ * @brief Declares the Move class representing a chess move and its metadata.
+ *
+ * Revision History:
+ * - E. Koch | 04/08/23 | Initial Creation of Move class
+ */
 #ifndef MOVE_H
 #define MOVE_H
 
@@ -51,20 +48,23 @@ public:
     // Board Information
     Fen oldFen;             // FEN representation of the board before the move
 
-    // @purpose: Prints the move in standard algebraic notation (SAN) via Logger.
-    // @parameters: newline - true to append a newline after the move, false for a space
-    // @return: None
+    /**
+     * @brief Prints the move in standard algebraic notation (SAN) via Logger.
+     * @param newline True to append a newline after the move, false for a trailing space.
+     */
     void printMove(bool newline);
 
-    // @purpose: Prints all internal fields of the Move object for debugging via Logger.
-    // @parameters: newline - true to append a newline at the end, false for a space
-    // @return: None
+    /**
+     * @brief Prints all internal fields of the Move object for debugging via Logger.
+     * @param newline True to append a newline at the end, false for a trailing space.
+     */
     void printDebug(bool newline);
 
-    // @purpose: Compares two Move objects for equality based on pieceMoved, start,
-    //           end, and targetPromotion.
-    // @parameters: m - the Move to compare against
-    // @return: bool - true if the moves represent the same piece movement and promotion
+    /**
+     * @brief Compares two Move objects for equality based on pieceMoved, start, end, and targetPromotion.
+     * @param m The Move to compare against.
+     * @return True if the moves represent the same piece movement and promotion.
+     */
     bool operator == (const Move& m);
 
 private:

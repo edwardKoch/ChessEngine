@@ -1,18 +1,13 @@
-//-------------------------------------------------------
-//
-// File: Bitboard.h
-// Author: Edward Koch
-// Description: Defines the Bitboard type (uint64_t) used to represent
-//              chess board state as a 64-bit integer where each bit
-//              corresponds to one square (bit 0 = A8, bit 63 = H1).
-//              Also provides utility functions for common bit operations
-//              used throughout the move generator and evaluator.
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    (orig)    Initial Creation of Bitboard utilities
-//-------------------------------------------------------
+/**
+ * @file Bitboard.h
+ * @author Edward Koch
+ * @brief Defines the Bitboard type (uint64_t) and bit-manipulation utilities.
+ *
+ * Each bit corresponds to one square (bit 0 = A8, bit 63 = H1).
+ *
+ * Revision History:
+ * - E. Koch | (orig) | Initial Creation of Bitboard utilities
+ */
 #pragma once
 #include <cstdint>
 #include <string>

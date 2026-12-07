@@ -1,14 +1,11 @@
-//-------------------------------------------------------
-//
-// File: PerfTest.h
-// Author: Edward Koch
-// Description: Holds the declaration of the PerfTest Class
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    04/16/23    Initial Creation of PerfTest class
-//-------------------------------------------------------
+/**
+ * @file PerfTest.h
+ * @author Edward Koch
+ * @brief Declares the PerfTest class for Perft move-generation benchmarking and verification.
+ *
+ * Revision History:
+ * - E. Koch | 04/16/23 | Initial Creation of PerfTest class
+ */
 #ifndef PERF_TEST_H
 #define PERF_TEST_H
 
@@ -21,24 +18,31 @@ class PerfTest
 {
 public:
 
-    // @purpose: Runs the PerfT function on all test fen to a given depth - https://www.chessprogramming.org/Perft
-    // @parameters: Optional max depth (default 5)
-    // @return: None
+    /**
+     * @brief Runs the Perft benchmark on all standard test FEN positions up to a given depth.
+     * @param maxDepth Maximum depth to test (clamped to 1..5, defaults to 5).
+     */
     static void runAllPerft(int maxDepth = 5);
 
-    // @purpose: Runs the PerfT function on a given fen
-    // @parameters: fen string, depth to run
-    // @return: Number of Nodes
+    /**
+     * @brief Runs Perft divide on a single FEN position at the specified depth.
+     * @param fen FEN string describing the starting position.
+     * @param depth Search depth in plies.
+     * @return Total number of leaf nodes reached at the given depth.
+     */
     static int runPerft(const char* fen, int depth);
 
-    // @purpose: Counts the nodes at a given depth - used to test move generation
-    // @parameters: int depth, color to calculate for
-    // @return: Number of Nodes
+    /**
+     * @brief Recursively counts leaf nodes at a given depth to validate move generation.
+     * @param depth Remaining search depth in plies.
+     * @param color Side to move at the current ply.
+     * @return Total number of leaf nodes in the subtree.
+     */
     static int perft(int depth, Colors color);
 
-    // @purpose: Times move genreation and move making to determine efficiency
-    // @parameters: None
-    // @return: None
+    /**
+     * @brief Placeholder for timing move generation and execution efficiency.
+     */
     static void timeT();
 
 private:

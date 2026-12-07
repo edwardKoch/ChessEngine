@@ -1,15 +1,11 @@
-//----------------------------------------------
-//
-// File: main.cpp
-// Author: Edward Koch
-// Description: Main file to start a chess game or run perft tests
-//
-// Revision History:
-// Author       Date        Description
-//----------------------------------------------
-// E. Koch      03/03/23    Initial Development
-// 
-//----------------------------------------------
+/**
+ * @file main.cpp
+ * @author Edward Koch
+ * @brief Entry point for launching the ChessEngine GUI or running CLI Perft benchmarks.
+ *
+ * Revision History:
+ * - E. Koch | 03/03/23 | Initial Development
+ */
 #include <iostream>
 #include <string>
 

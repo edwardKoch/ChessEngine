@@ -1,14 +1,11 @@
-//-------------------------------------------------------
-//
-// File: Piece.h
-// Author: Edward Koch
-// Description: Holds the definition of the Piece Class
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    03/04/23    Initial Creation of Queen class
-//-------------------------------------------------------
+/**
+ * @file Queen.cpp
+ * @author Edward Koch
+ * @brief Implements the Queen class for 8-ray orthogonal and diagonal sliding movement.
+ *
+ * Revision History:
+ * - E. Koch | 03/04/23 | Initial Creation of Queen class
+ */
 #include <cctype>
 
 #include "pieces/Queen.h"

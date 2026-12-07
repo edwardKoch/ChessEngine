@@ -1,18 +1,11 @@
-//-------------------------------------------------------
-//
-// File: Rook.h
-// Author: Edward Koch
-// Description: Holds the declaration of the Rook class.
-//              Rooks slide orthogonally any number of squares along the four
-//              cardinal rays (up, down, left, right), stopping when they hit
-//              the board edge or an occupied square (capturing if enemy).
-//              Movement is delegated to SlidingPiece::calculateSlidingMoves().
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    03/04/23    Initial Creation of Rook class
-//-------------------------------------------------------
+/**
+ * @file Rook.h
+ * @author Edward Koch
+ * @brief Declares the Rook class for orthogonal sliding piece movement.
+ *
+ * Revision History:
+ * - E. Koch | 03/04/23 | Initial Creation of Rook class
+ */
 #ifndef ROOK_H
 #define ROOK_H
 

@@ -1,34 +1,39 @@
-//-------------------------------------------------------
-//
-// File: Piece.h
-// Author: Edward Koch
-// Description: Holds the definition of the Piece Class
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    03/04/23    Initial Creation of Knight class
-//-------------------------------------------------------
+/**
+ * @file Knight.cpp
+ * @author Edward Koch
+ * @brief Implements the Knight class for L-shaped jumping movement.
+ *
+ * Revision History:
+ * - E. Koch | 03/04/23 | Initial Creation of Knight class
+ */
 #include <cctype>
 
 #include "pieces/Knight.h"
 
-// Default Constructor
+/**
+ * @brief Constructs a Knight piece with its color and starting square.
+ * @param colorIn Piece color (WHITE or BLACK).
+ * @param posIn Initial board square position.
+ */
 Knight::Knight(Colors colorIn, Squares posIn)
     : Piece('n', colorIn, posIn)
 {
     type = KNIGHT;
 }
 
-// Default Destructor
+/**
+ * @brief Destroys the Knight object.
+ */
 Knight::~Knight()
 {
 
 }
 
-// @purpose: Calculate all possible moves given a character representation of the boad
-// @parameters: Character Representation of the board, Color of piece that is moving
-// @return: None
+/**
+ * @brief Calculates all legal Knight L-shaped jump moves and protected squares.
+ * @param board Pointer to the current Board state.
+ * @param turn Active color to move.
+ */
 void Knight::calculateMoves(Board* board, Colors turn)
 {
     (void)board;
@@ -104,9 +109,11 @@ void Knight::calculateMoves(Board* board, Colors turn)
     }
 }
 
-// @purpose: Check if any other of the same piece could move to the same square
-// @parameters: Char board to search, Move to update
-// @return: None
+/**
+ * @brief Populates file/rank disambiguation on a Knight move if another friendly Knight can reach the target square.
+ * @param charBoard 64-character board array to search for other Knights.
+ * @param move Move object to update with disambiguation characters.
+ */
 void Knight::addDisambiguations(const char* charBoard, Move &move)
 {
     // Holds all possible differences between current position and desired square

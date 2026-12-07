@@ -1,14 +1,11 @@
-//-------------------------------------------------------
-//
-// File: ChessTypes.h
-// Author: Edward Koch
-// Description: Holds the Definitions of chess types
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    03/04/23    Initial Creation of Chess Types
-//-------------------------------------------------------
+/**
+ * @file ChessTypes.h
+ * @author Edward Koch
+ * @brief Defines core chess enums, constants, and board coordinate mappings.
+ *
+ * Revision History:
+ * - E. Koch | 03/04/23 | Initial Creation of Chess Types
+ */
 #pragma once
 
 #include <vector>

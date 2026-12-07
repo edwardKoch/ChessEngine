@@ -1,20 +1,19 @@
-//-------------------------------------------------------
-//
-// File: Game.h
-// Author: Edward Koch
-// Description: Holds the definition of the ChessGraphics Class
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    03/07/23    Initial Creation of ChessGraphics class
-//-------------------------------------------------------
+/**
+ * @file ChessGraphics.cpp
+ * @author Edward Koch
+ * @brief Implements the ChessGraphics class for SFML window rendering, menus, and piece sprites.
+ *
+ * Revision History:
+ * - E. Koch | 03/07/23 | Initial Creation of ChessGraphics class
+ */
 #include "core/Board.h"
 #include "ChessGraphics.h"
 #include "core/Logger.h"
 #include "core/Move.h"
 
-// Default Constructor
+/**
+ * @brief Constructs the ChessGraphics driver, creates the SFML window, and loads assets.
+ */
 ChessGraphics::ChessGraphics()
     : windowSize(800),
       squareSize((float)windowSize / Chess::NumFiles),
@@ -25,6 +24,7 @@ ChessGraphics::ChessGraphics()
     titleFontSize = static_cast<int>(squareSize / 3);
     wordFontSize = static_cast<int>(squareSize / 4);
 
+    // Create the square SFML render window and load UI font
     window = new sf::RenderWindow(sf::VideoMode(windowSize, windowSize), "Chess");
     if (!font.loadFromFile("resources/arial.ttf"))
     {
@@ -35,17 +35,22 @@ ChessGraphics::ChessGraphics()
     preparePieces();
 }
 
-// Default Destructor
+/**
+ * @brief Destroys the ChessGraphics object.
+ */
 ChessGraphics::~ChessGraphics()
 {
 
 }
 
-// @purpose: Coverts Mouse coordinates to a Chess Square
-// @parameters: Mouse Event
-// @return: Chess Square
+/**
+ * @brief Converts mouse click coordinates from an SFML event into a board square.
+ * @param event SFML mouse button event containing click coordinates.
+ * @return Board square index under the cursor.
+ */
 Squares ChessGraphics::mouseToSquare(sf::Event event)
 {
+    // Map pixel coordinates to 0..7 row/column indices
     int row = static_cast<int>(event.mouseButton.y / squareSize);
     int col = static_cast<int>(event.mouseButton.x / squareSize);
 
@@ -54,9 +59,11 @@ Squares ChessGraphics::mouseToSquare(sf::Event event)
     return (Squares)square;
 }
 
-// @purpose: Coverts Mouse coordinates to a Chess Square
-// @parameters: Mouse Event
-// @return: Chess Square
+/**
+ * @brief Converts a board square index into top-left window pixel coordinates.
+ * @param sq Board square index to convert.
+ * @return Top-left pixel position of the square in the render window.
+ */
 sf::Vector2f ChessGraphics::squareToMouse(Squares sq)
 {
     int y = (sq / Chess::NumFiles);
@@ -65,11 +72,14 @@ sf::Vector2f ChessGraphics::squareToMouse(Squares sq)
     return sf::Vector2f(x * squareSize, y * squareSize);
 }
 
-// @purpose: Draws the Chess Board and Pieces
-// @parameters: Board Object, Selected square to draw around
-// @return: None
+/**
+ * @brief Renders the chess board, highlights, rank/file markings, and pieces.
+ * @param board Pointer to the current Board state.
+ * @param selectedSquare Currently selected square, or INVALID if none.
+ */
 void ChessGraphics::drawGame(Board* board, Squares selectedSquare)
 {
+    // Render back-to-front: squares, highlights, markings, then pieces
     window->clear();
     drawBoard();
     drawHighlights(board, selectedSquare);
@@ -78,9 +88,9 @@ void ChessGraphics::drawGame(Board* board, Squares selectedSquare)
     window->display();
 }
 
-// @purpose: Prepares base board for drawing
-// @parameters: None
-// @return: None
+/**
+ * @brief Initializes the 64 board and highlight rectangle shapes.
+ */
 void ChessGraphics::prepareBoard()
 {
     // Prepard Board Squares
@@ -128,9 +138,9 @@ void ChessGraphics::prepareBoard()
     }
 }
 
-// @purpose: Prepares the piece images
-// @parameters: None
-// @return: None
+/**
+ * @brief Loads piece textures from disk and initializes square sprite positions.
+ */
 void ChessGraphics::preparePieces()
 {
     whiteKing.loadFromFile("resources/WhiteKing.png");
@@ -171,9 +181,9 @@ void ChessGraphics::preparePieces()
     }
 }
 
-// @purpose: Draws the squares of the chess board
-// @parameters: None
-// @return: None
+/**
+ * @brief Draws all 64 chess board squares to the window.
+ */
 void ChessGraphics::drawBoard()
 {
 
@@ -183,9 +193,9 @@ void ChessGraphics::drawBoard()
     }
 }
 
-// @purpose: Draws the rank and file markings on the board
-// @parameters: None
-// @return: None
+/**
+ * @brief Draws the rank ('8'..'1') and file ('A'..'H') labels on the board edges.
+ */
 void ChessGraphics::drawMarkings()
 {
     // Draw Rank and File Markings
@@ -223,9 +233,10 @@ void ChessGraphics::drawMarkings()
     }
 }
 
-// @purpose: Draws the Peices based on the board
-// @parameters: Character representation of the board
-// @return: None
+/**
+ * @brief Draws all piece sprites according to the character board array.
+ * @param board 64-element character array representing piece placement.
+ */
 void ChessGraphics::drawPieces(const char* board)
 {
     for (int i = 0; i < Chess::NumSquares; ++i)
@@ -295,9 +306,11 @@ void ChessGraphics::drawPieces(const char* board)
     }
 }
 
-// @purpose: Draws highlighted squares for potential moves
-// @parameters: Board Object, Selected square to draw around
-// @return: None
+/**
+ * @brief Draws highlights for the last move, checked king, selected square, and legal targets.
+ * @param board Pointer to the current Board state.
+ * @param selectedSquare Currently selected square, or INVALID if none.
+ */
 void ChessGraphics::drawHighlights(Board* board, Squares selectedSquare)
 {
     // Highlight the last move
@@ -369,9 +382,11 @@ void ChessGraphics::drawHighlights(Board* board, Squares selectedSquare)
     }
 }
 
-// @purpose: Display options for the user to promote a Pawn to
-// @parameters: Color of Piece to pick
-// @return: Character representation of the piece to promote to
+/**
+ * @brief Displays a modal promotion picker and blocks until the user selects a piece.
+ * @param color Color of the promoting pawn.
+ * @return Uppercase character ('Q', 'R', 'B', or 'N') of the chosen promotion piece.
+ */
 char ChessGraphics::getPawnPromotionOption(Colors color)
 {
     sf::Color background;
@@ -475,9 +490,9 @@ char ChessGraphics::getPawnPromotionOption(Colors color)
 
 }
 
-// @purpose: Draws the Starting Menu
-// @parameters: None
-// @return: None
+/**
+ * @brief Renders the main menu screen with game mode and Perft options.
+ */
 void ChessGraphics::drawMainMenu()
 {
     window->clear();
@@ -527,9 +542,11 @@ void ChessGraphics::drawMainMenu()
     window->display();
 }
 
-// @purpose: Draws the Chess Board and Pieces
-// @parameters: Game Mode, Color Selection
-// @return: None
+/**
+ * @brief Renders the Player vs Computer configuration menu.
+ * @param human Currently selected color for the human player.
+ * @param depth Currently selected AI search strength level.
+ */
 void ChessGraphics::drawPvcMenu(Colors human, int depth)
 {
     window->clear();
@@ -600,9 +617,11 @@ void ChessGraphics::drawPvcMenu(Colors human, int depth)
     window->display();
 }
 
-// @purpose: Draws the Chess Board and Pieces
-// @parameters: Game Mode, Color Selection
-// @return: None
+/**
+ * @brief Renders the Computer vs Computer configuration menu.
+ * @param whiteDepth Currently selected strength level for the White AI.
+ * @param blackDepth Currently selected strength level for the Black AI.
+ */
 void ChessGraphics::drawCvcMenu(int whiteDepth, int blackDepth)
 {
     window->clear();

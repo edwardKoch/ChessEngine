@@ -1,28 +1,12 @@
 /**
  * @file Zobrist.h
  * @author Edward Koch
- * @brief Declares the Zobrist namespace, which holds the random keys
- *        used to incrementally compute and update the Zobrist hash of
- *        a chess board position.
+ * @brief Declares the Zobrist namespace holding 64-bit random keys for incremental board hashing.
  *
- *        A Zobrist hash is a 64-bit value that uniquely (probabilistically)
- *        identifies a board position. It is computed by XOR-ing together
- *        a random 64-bit key for each piece on each square, plus keys
- *        for the side to move, castling rights, and en passant file.
+ * Call Zobrist::init() during board initialization to populate all keys before computing hashes.
  *
- *        Incremental updates (make/undo move) XOR only the changed keys
- *        rather than recomputing the entire hash, making it very fast.
- *
- *        The hash is primarily used by the TranspositionTable to detect
- *        previously-searched positions and by the Board to detect
- *        three-fold repetition draws.
- *
- * @note Call Zobrist::init() during board initialization (e.g., in Board's constructor)
- *       to populate all keys with pseudo-random values before any hash is computed.
- *
- * @revision History
- * @author    Date    Description
- * @author    E. Koch    (orig)    Initial declaration of Zobrist keys
+ * Revision History:
+ * - E. Koch | (orig) | Initial declaration of Zobrist keys
  */
 
 #include <cstdint>

@@ -1,14 +1,11 @@
-//-------------------------------------------------------
-//
-// File: Fen.cpp
-// Author: Edward Koch
-// Description: Holds the definition of the Fen Class
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    04/04/23    Initial Creation of Fen class
-//-------------------------------------------------------
+/**
+ * @file Fen.cpp
+ * @author Edward Koch
+ * @brief Implements the Fen class for Forsyth-Edwards Notation parsing and serialization.
+ *
+ * Revision History:
+ * - E. Koch | 04/04/23 | Initial Creation of Fen class
+ */
 #include "Fen.h"
 #include <cctype>
 

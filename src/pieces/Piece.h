@@ -1,14 +1,11 @@
-//-------------------------------------------------------
-//
-// File: Piece.h
-// Author: Edward Koch
-// Description: Holds the declaration of the Piece Class
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    03/03/23    Initial Creation of Piece class
-//-------------------------------------------------------
+/**
+ * @file Piece.h
+ * @author Edward Koch
+ * @brief Declares the Piece base class for piece state, pin tracking, and move validation.
+ *
+ * Revision History:
+ * - E. Koch | 03/03/23 | Initial Creation of Piece class
+ */
 #ifndef PIECE_H
 #define PIECE_H
 
@@ -19,79 +16,100 @@
 class Piece
 {
 public:
-    // Default Constructor
+    /**
+     * @brief Constructs a Piece with its character identifier, color, and starting square.
+     * @param idIn Base character identifier for the piece type.
+     * @param colorIn Piece color (WHITE or BLACK).
+     * @param posIn Initial board square position.
+     */
     Piece(char idIn, Colors colorIn, Squares posIn);
 
+    /**
+     * @brief Destroys the Piece object.
+     */
     virtual ~Piece() = default;
 
-    // @purpose: Get a character representation of this piece
-    // @parameters: None
-    // @return: character of this piece
+    /**
+     * @brief Gets the character representation of this piece (uppercase for White, lowercase for Black).
+     * @return Character identifier of this piece.
+     */
     char getCharId();
 
-    // @purpose: Get the type of this piece
-    // @parameters: None
-    // @return: Type of this piece
+    /**
+     * @brief Gets the piece type enum value.
+     * @return PieceTypes enum value for this piece.
+     */
     PieceTypes getType();
 
-    // @purpose: Get the color of this piece
-    // @parameters: None
-    // @return: Colors color of the piece
+    /**
+     * @brief Gets the color of this piece.
+     * @return Colors enum value (WHITE or BLACK).
+     */
     Colors getColor();
 
-    // @purpose: Get the position of this piece
-    // @parameters: None
-    // @return: Sqaures position of the piece
+    /**
+     * @brief Gets the current board square of this piece.
+     * @return Squares position of this piece.
+     */
     Squares getPos();
 
-    // @purpose: Sets the hasMoved flag (used in undoing moves)
-    // @parameters: boolean if the piece has moved or not
-    // @return: None
+    /**
+     * @brief Sets the hasMoved flag (used when undoing moves).
+     * @param moved True if the piece has previously moved, false otherwise.
+     */
     void setHasMoved(bool moved);
 
-    // @purpose: Calculate all possible moves given a character representation of the boad
-    // @parameters: Character Representation of the board, Color of piece that is moving, Color of piece that is moving
-    // @return: None
+    /**
+     * @brief Calculates all legal moves and protected squares for this piece on the given board.
+     * @param board Pointer to the current Board state.
+     * @param turn Active color to move.
+     */
     virtual void calculateMoves(Board* board, Colors turn) = 0;
 
-    // @purpose: Get the move vector of this piece
-    // @parameters: None
-    // @return: Vector of moves
+    /**
+     * @brief Gets a pointer to the vector of generated moves for this piece.
+     * @return Pointer to this piece's mvVector of moves.
+     */
     mvVector* getMoves();
 
-    // @purpose: Checks if an end square is in this pieces set of moves
-    // @parameters: Square to move to
-    // @return: True if it is a valid ending square, false otherwise
+    /**
+     * @brief Checks whether a target square appears as an ending square in this piece's moves.
+     * @param sq Target square to check.
+     * @return True if sq is a valid ending square for this piece, false otherwise.
+     */
     bool isSquareInMoves(Squares sq);
 
-    // @purpose: Get the squares that this piece is protecting
-    // @parameters: None
-    // @return: Vector of squares
+    /**
+     * @brief Gets a pointer to the vector of squares protected by this piece.
+     * @return Pointer to this piece's sqVector of protected squares.
+     */
     sqVector* getProtecting();
 
-    // @purpose: Sets the pinnedPath of this piece
-    // @parameters: Vector of squares
-    // @return: None
+    /**
+     * @brief Sets the pinned ray path restricting this piece's movement.
+     * @param pinPath Vector of squares along the pin ray.
+     */
     void setPin(sqVector pinPath);
 
-    // @purpose: Clears the pinnedPath of this piece between each move
-    // @parameters: None
-    // @return: None
+    /**
+     * @brief Clears the pinned ray path for this piece between moves.
+     */
     void clearPin();
 
-    // @purpose: Make a move to a new position
-    // @parameters: New Square to move to
-    // @return: None
+    /**
+     * @brief Updates this piece's position to a new square and marks it as moved.
+     * @param newPos Destination square for the piece.
+     */
     void makeMove(Squares newPos);
 
-    // @purpose: Prints all possible moves for this piece
-    // @parameters: None
-    // @return: None
+    /**
+     * @brief Logs all generated destination squares for this piece.
+     */
     void printMoves();
 
-    // @purpose: Print the Piece details
-    // @parameters: None
-    // @return: None
+    /**
+     * @brief Logs detailed internal state of this piece for debugging.
+     */
     void printPiece();
 
 protected:
@@ -116,14 +134,18 @@ protected:
     // Holds the path of an attacking piece to the friendly king through this piece(if one exists)
     sqVector pinnedPath;
 
-    // @purpose: Checks if a move would take this piece out of a potential pin situation
-    // @parameters: Square to move to
-    // @return: true if square is in the pin path, false otherwise
+    /**
+     * @brief Checks whether a candidate move respects pins and resolves any active checks.
+     * @param board Pointer to the current Board state.
+     * @param potentialMove Destination square to validate.
+     * @return True if the move is legal, false otherwise.
+     */
     bool isLegalMove(Board* board, Squares potentialMove);
 
-    // @purpose: Creates a Move object and saves it to the potential moves
-    // @parameters: Square index to move to
-    // @return: None
+    /**
+     * @brief Creates a Move object for the given destination square and appends it to moves.
+     * @param potentialMove Destination square index.
+     */
     void addMove(int potentialMove);
 
 private:

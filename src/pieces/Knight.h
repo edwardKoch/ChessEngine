@@ -1,16 +1,11 @@
-//-------------------------------------------------------
-//
-// File: Knight.h
-// Author: Edward Koch
-// Description: Holds the declaration of the Knight class.
-//              Knights move in an 'L'-shape: two squares in one direction
-//              and one square perpendicular. They can jump over other pieces.
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    03/04/23    Initial Creation of Knight class
-//-------------------------------------------------------
+/**
+ * @file Knight.h
+ * @author Edward Koch
+ * @brief Declares the Knight class for L-shaped jumping movement.
+ *
+ * Revision History:
+ * - E. Koch | 03/04/23 | Initial Creation of Knight class
+ */
 #ifndef KNIGHT_H
 #define KNIGHT_H
 
@@ -21,22 +16,32 @@ class Knight : public Piece
 {
 public:
 
-    // Default Constructor
+    /**
+     * @brief Constructs a Knight piece with its color and starting square.
+     * @param colorIn Piece color (WHITE or BLACK).
+     * @param posIn Initial board square position.
+     */
     Knight(Colors colorIn, Squares posIn);
 
-    // Default Destructor
+    /**
+     * @brief Destroys the Knight object.
+     */
     ~Knight();
 
-    // @purpose: Calculate all possible moves given a character representation of the boad
-    // @parameters: Character Representation of the board, Color of piece that is moving
-    // @return: None
+    /**
+     * @brief Calculates all legal Knight L-shaped jump moves and protected squares.
+     * @param board Pointer to the current Board state.
+     * @param turn Active color to move.
+     */
     virtual void calculateMoves(Board* board, Colors turn);
 
 private:
 
-    // @purpose: Check if any other of the same piece could move to the same square
-    // @parameters: Char board to search, Move to update
-    // @return: None
+    /**
+     * @brief Populates file/rank disambiguation on a Knight move if another friendly Knight can reach the target square.
+     * @param charBoard 64-character board array to search for other Knights.
+     * @param move Move object to update with disambiguation characters.
+     */
     void addDisambiguations(const char* charBoard, Move& move);
 
 };

@@ -1,3 +1,7 @@
+/**
+ * @file TestFen.cpp
+ * @brief Catch2 unit tests for FEN parsing and serialization round-trips.
+ */
 #include <catch2/catch_test_macros.hpp>
 #include "core/Board.h"
 #include "core/Fen.h"

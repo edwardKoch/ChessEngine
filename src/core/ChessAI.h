@@ -1,14 +1,11 @@
-//-------------------------------------------------------
-//
-// File: ChessAI.h
-// Author: Edward Koch
-// Description: Holds the declaration of the ChessAI Class
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    04/10/23    Initial Creation of ChessAI class
-//-------------------------------------------------------
+/**
+ * @file ChessAI.h
+ * @author Edward Koch
+ * @brief Declares the ChessAI class for parallel alpha-beta search and position evaluation.
+ *
+ * Revision History:
+ * - E. Koch | 04/10/23 | Initial Creation of ChessAI class
+ */
 #ifndef CHESS_AI_H
 #define CHESS_AI_H
 

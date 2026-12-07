@@ -1,3 +1,7 @@
+/**
+ * @file TestBitboards.cpp
+ * @brief Catch2 unit tests for bitboard queries and initial board state checks.
+ */
 #include <catch2/catch_test_macros.hpp>
 #include "core/Board.h"
 

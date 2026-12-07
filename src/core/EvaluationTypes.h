@@ -1,11 +1,10 @@
 /**
  * @file EvaluationTypes.h
  * @author Edward Koch
- * @brief Holds the Definitions of Evaluation types
+ * @brief Defines piece material values and evaluation constants.
  *
- * Revision History
- * Author    Date    Description
- * E. Koch    04/10/23    Initial Creation of Evaluation Types
+ * Revision History:
+ * - E. Koch | 04/10/23 | Initial Creation of Evaluation Types
  */
 
 #pragma once

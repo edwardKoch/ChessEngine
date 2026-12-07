@@ -1,20 +1,22 @@
-//-------------------------------------------------------
-//
-// File: Piece.h
-// Author: Edward Koch
-// Description: Holds the definition of the Piece Class
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    03/04/23    Initial Creation of Piece class
-//-------------------------------------------------------
+/**
+ * @file Piece.cpp
+ * @author Edward Koch
+ * @brief Implements the Piece base class for piece state, pin tracking, and move validation.
+ *
+ * Revision History:
+ * - E. Koch | 03/04/23 | Initial Creation of Piece class
+ */
 #include <cctype>
 
 #include "core/Logger.h"
 #include "Piece.h"
 
-// Default Constructor
+/**
+ * @brief Constructs a Piece with its character identifier, color, and starting square.
+ * @param idIn Base character identifier for the piece type.
+ * @param colorIn Piece color (WHITE or BLACK).
+ * @param posIn Initial board square position.
+ */
 Piece::Piece(char idIn, Colors colorIn, Squares posIn)
     : type(NUM_PIECES),
       color(colorIn),
@@ -37,57 +39,65 @@ Piece::Piece(char idIn, Colors colorIn, Squares posIn)
 // Default Destructor removed (using = default in header)
 
 
-// @purpose: Get a character representation of this piece
-// @parameters: None
-// @return: character of this piece
+/**
+ * @brief Gets the character representation of this piece (uppercase for White, lowercase for Black).
+ * @return Character identifier of this piece.
+ */
 char Piece::getCharId()
 {
     return charId;
 }
 
-// @purpose: Get the type of this piece
-// @parameters: None
-// @return: Type of this piece
+/**
+ * @brief Gets the piece type enum value.
+ * @return PieceTypes enum value for this piece.
+ */
 PieceTypes Piece::getType()
 {
     return type;
 }
 
-// @purpose: Get the color of this piece
-// @parameters: None
-// @return: Colors color of the piece
+/**
+ * @brief Gets the color of this piece.
+ * @return Colors enum value (WHITE or BLACK).
+ */
 Colors Piece::getColor()
 {
     return color;
 }
 
-// @purpose: Get the position of this piece
-// @parameters: None
-// @return: Sqaures position of the piece
+/**
+ * @brief Gets the current board square of this piece.
+ * @return Squares position of this piece.
+ */
 Squares Piece::getPos()
 {
     return position;
 }
 
-// @purpose: Sets the hasMoved flag (used in undoing moves)
-// @parameters: boolean if the piece has moved or not
-// @return: None
+/**
+ * @brief Sets the hasMoved flag (used when undoing moves).
+ * @param moved True if the piece has previously moved, false otherwise.
+ */
 void Piece::setHasMoved(bool moved)
 {
     hasMoved = moved;
 }
 
-// @purpose: Get the move vector of this piece
-// @parameters: None
-// @return: Vector of moves
+/**
+ * @brief Gets a pointer to the vector of generated moves for this piece.
+ * @return Pointer to this piece's mvVector of moves.
+ */
 mvVector* Piece::getMoves()
 {
     return &moves;
 }
 
-// @purpose: Checks if an end square is in this pieces set of moves
-// @parameters: Square to move to
-// @return: True if it is a valid ending square, false otherwise
+/**
+ * @brief Checks whether a target square appears as an ending square in this piece's moves.
+ * @param sq Target square to check.
+ * @return True if sq is a valid ending square for this piece, false otherwise.
+ */
 bool Piece::isSquareInMoves(Squares sq)
 {
     mvVector::iterator it = moves.begin();
@@ -102,33 +112,36 @@ bool Piece::isSquareInMoves(Squares sq)
     return false;
 }
 
-// @purpose: Get the squares that this piece is protecting
-// @parameters: None
-// @return: Vector of squares
+/**
+ * @brief Gets a pointer to the vector of squares protected by this piece.
+ * @return Pointer to this piece's sqVector of protected squares.
+ */
 sqVector* Piece::getProtecting()
 {
     return &protecting;
 }
 
-// @purpose: Sets the pinnedPath of this piece
-// @parameters: Vector of squares
-// @return: None
+/**
+ * @brief Sets the pinned ray path restricting this piece's movement.
+ * @param pinPath Vector of squares along the pin ray.
+ */
 void Piece::setPin(sqVector pinPath)
 {
     pinnedPath = pinPath;
 }
 
-// @purpose: Clears the pinnedPath of this piece between each move
-// @parameters: None
-// @return: None
+/**
+ * @brief Clears the pinned ray path for this piece between moves.
+ */
 void Piece::clearPin()
 {
     pinnedPath.clear();
 }
 
-// @purpose: Make a move to a new position
-// @parameters: New Square to move to
-// @return: None
+/**
+ * @brief Updates this piece's position to a new square and marks it as moved.
+ * @param newPos Destination square for the piece.
+ */
 void Piece::makeMove(Squares newPos)
 {
     // Update Position
@@ -136,9 +149,9 @@ void Piece::makeMove(Squares newPos)
     hasMoved = true;
 }
 
-// @purpose: Prints all possible moves for this piece
-// @parameters: None
-// @return: None
+/**
+ * @brief Logs all generated destination squares for this piece.
+ */
 void Piece::printMoves()
 {
 
@@ -151,9 +164,9 @@ void Piece::printMoves()
     Logger::log("\n");
 }
 
-// @purpose: Print the Piece details
-// @parameters: None
-// @return: None
+/**
+ * @brief Logs detailed internal state of this piece for debugging.
+ */
 void Piece::printPiece()
 {
     Logger::enable();
@@ -165,9 +178,12 @@ void Piece::printPiece()
     Logger::restore();
 }
 
-// @purpose: Checks if a pseudo legal move is actually legal
-// @parameters: Square to move to
-// @return: true if the move is legal, false otherwise
+/**
+ * @brief Checks whether a candidate move respects pins and resolves any active checks.
+ * @param board Pointer to the current Board state.
+ * @param potentialMove Destination square to validate.
+ * @return True if the move is legal, false otherwise.
+ */
 bool Piece::isLegalMove(Board* board, Squares potentialMove)
 {
     // Check if this piece is pinned
@@ -227,9 +243,10 @@ bool Piece::isLegalMove(Board* board, Squares potentialMove)
     return true;
 }
 
-// @purpose: Creates a Move object and saves it to the potential moves
-// @parameters: Square index to move to
-// @return: None
+/**
+ * @brief Creates a Move object for the given destination square and appends it to moves.
+ * @param potentialMove Destination square index.
+ */
 void Piece::addMove(int potentialMove)
 {
     Move move;

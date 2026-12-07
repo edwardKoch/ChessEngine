@@ -1,14 +1,11 @@
-//-------------------------------------------------------
-//
-// File: Board.h
-// Author: Edward Koch
-// Description: Holds the declaration of the Board Class
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    03/03/23    Initial Creation of Board class
-//-------------------------------------------------------
+/**
+ * @file Board.h
+ * @author Edward Koch
+ * @brief Declares the Board class for bitboard state, move generation, and game rules.
+ *
+ * Revision History:
+ * - E. Koch | 03/03/23 | Initial Creation of Board class
+ */
 #ifndef BOARD_H
 #define BOARD_H
 

@@ -1,14 +1,11 @@
-//-------------------------------------------------------
-//
-// File: Logger.h
-// Author: Edward Koch
-// Description: Holds the Declarations of Logger class
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    04/14/23    Initial Creation of Logger Class
-//-------------------------------------------------------
+/**
+ * @file Logger.h
+ * @author Edward Koch
+ * @brief Declares the Logger utility class for toggleable console logging.
+ *
+ * Revision History:
+ * - E. Koch | 04/14/23 | Initial Creation of Logger Class
+ */
 
 #ifndef LOGGER_H
 #define LOGGER_H

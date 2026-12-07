@@ -1,22 +1,15 @@
-//-------------------------------------------------------
-//
-// File: Attacks.h
-// Author: Edward Koch
-// Description: Declares the Attacks namespace, which provides
-//              precomputed and on-the-fly attack bitboards for all
-//              piece types. These are used during both legal move
-//              generation and check/attack detection.
-//
-//              Attack tables are initialized once via initAttacks()
-//              and stored in module-level static arrays for O(1) lookup
-//              of non-sliding pieces. Sliding pieces (bishop, rook, queen)
-//              compute attacks on-the-fly using occupancy masking.
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    (orig)    Initial Creation of Attacks namespace
-//-------------------------------------------------------
+/**
+ * @file Attacks.h
+ * @author Edward Koch
+ * @brief Declares the Attacks namespace providing precomputed and on-the-fly attack bitboards.
+ *
+ * Attack tables are initialized once via initAttacks() and stored in module-level static
+ * arrays for O(1) lookup of non-sliding pieces. Sliding pieces (bishop, rook, queen)
+ * compute attacks on-the-fly using occupancy masking.
+ *
+ * Revision History:
+ * - E. Koch | (orig) | Initial Creation of Attacks namespace
+ */
 #pragma once
 #include "core/Bitboard.h"
 #include "core/ChessTypes.h"

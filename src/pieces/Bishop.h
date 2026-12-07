@@ -1,18 +1,11 @@
-//-------------------------------------------------------
-//
-// File: Bishop.h
-// Author: Edward Koch
-// Description: Holds the declaration of the Bishop class.
-//              Bishops slide diagonally any number of squares along the four
-//              diagonal rays (up-left, up-right, down-left, down-right), stopping
-//              when they hit the board edge or an occupied square (capturing if enemy).
-//              Movement is delegated to SlidingPiece::calculateSlidingMoves().
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    03/04/23    Initial Creation of Bishop class
-//-------------------------------------------------------
+/**
+ * @file Bishop.h
+ * @author Edward Koch
+ * @brief Declares the Bishop class for diagonal sliding piece movement.
+ *
+ * Revision History:
+ * - E. Koch | 03/04/23 | Initial Creation of Bishop class
+ */
 #ifndef BISHOP_H
 #define BISHOP_H
 

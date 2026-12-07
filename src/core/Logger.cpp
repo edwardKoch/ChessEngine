@@ -1,14 +1,11 @@
-//-------------------------------------------------------
-//
-// File: Logger.cpp
-// Author: Edward Koch
-// Description: Holds the Definitions of Logger class
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    04/14/23    Initial Creation of Logger Class
-//-------------------------------------------------------
+/**
+ * @file Logger.cpp
+ * @author Edward Koch
+ * @brief Implements the Logger utility class for toggleable console logging.
+ *
+ * Revision History:
+ * - E. Koch | 04/14/23 | Initial Creation of Logger Class
+ */
 #include <stdio.h>
 #include <stdarg.h>
 

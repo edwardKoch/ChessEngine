@@ -1,25 +1,25 @@
-//-------------------------------------------------------
-//
-// File: Move.cpp
-// Author: Edward Koch
-// Description: Holds the definition of the Move Class
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    04/08/23    Initial Creation of Move class
-//-------------------------------------------------------
+/**
+ * @file Move.cpp
+ * @author Edward Koch
+ * @brief Implements the Move class representing a chess move and its metadata.
+ *
+ * Revision History:
+ * - E. Koch | 04/08/23 | Initial Creation of Move class
+ */
 #include <cctype>
 
 #include "core/Logger.h"
 #include "Move.h"
 
 namespace {
-// @brief Converts a PieceTypes enum value to its uppercase algebraic notation character.
-// @param pt - piece type enum
-// @return char - 'P', 'N', 'B', 'R', 'Q', 'K', or '?' if invalid
+/**
+ * @brief Converts a PieceTypes enum value to its uppercase algebraic notation character.
+ * @param pt Piece type enum value.
+ * @return Uppercase character ('P', 'N', 'B', 'R', 'Q', 'K'), or '?' if invalid.
+ */
 char pieceTypeToChar(PieceTypes pt)
 {
+    // Map PieceTypes enum to standard algebraic piece letter
     switch (pt)
     {
         case PAWN:   return 'P';
@@ -33,7 +33,6 @@ char pieceTypeToChar(PieceTypes pt)
 }
 }
 
-// Default Constructor
 /**
  * @brief Constructs a new Move object with default values.
  */
@@ -54,17 +53,18 @@ Move::Move()
 
 }
 
-// Default Destructor
 /**
- * @brief Destructs the Move object.
+ * @brief Destroys the Move object.
  */
 Move::~Move()
 {
 
 }
 
-// @brief Prints the move in algebraic notation.
-// @param newline - Boolean whether or not to print a newline after
+/**
+ * @brief Prints the move in standard algebraic notation (SAN) via Logger.
+ * @param newline True to append a newline after the move, false for a trailing space.
+ */
 void Move::printMove(bool newline)
 {
     // Print the move number if white
@@ -157,10 +157,13 @@ void Move::printMove(bool newline)
     }
 }
 
-// @brief Prints all internal fields of the Move object for debugging via Logger.
-// @param newline - true to append a newline at the end, false for a space
+/**
+ * @brief Prints all internal fields of the Move object for debugging via Logger.
+ * @param newline True to append a newline at the end, false for a trailing space.
+ */
 void Move::printDebug(bool newline)
 {
+    // Log each internal move field for diagnostics
     Logger::log("PieceMoved: %i (Color: %i)\n", pieceMoved, colorMoved);
     Logger::log("Start: %s\n", Chess::SquareChars[start]);
     Logger::log("End: %s\n", Chess::SquareChars[end]);
@@ -181,12 +184,14 @@ void Move::printDebug(bool newline)
     }
 }
 
-// @brief Compares two Move objects for equality based on pieceMoved, start,
-//        end, and targetPromotion.
-// @param m - the Move to compare against
-// @return bool - true if the moves represent the same piece movement and promotion
+/**
+ * @brief Compares two Move objects for equality based on pieceMoved, start, end, and targetPromotion.
+ * @param m The Move to compare against.
+ * @return True if the moves represent the same piece movement and promotion.
+ */
 bool Move::operator == (const Move& m) 
 {
+    // Match core movement and promotion fields; ignore metadata/disambiguation
     return (m.pieceMoved == pieceMoved &&
             m.start == start &&
             m.end == end &&

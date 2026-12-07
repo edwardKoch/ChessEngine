@@ -1,14 +1,11 @@
-//-------------------------------------------------------
-//
-// File: Fen.h
-// Author: Edward Koch
-// Description: Holds the declaration of the Fen Class
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    04/04/23    Initial Creation of Fen class
-//-------------------------------------------------------
+/**
+ * @file Fen.h
+ * @author Edward Koch
+ * @brief Declares the Fen class for Forsyth-Edwards Notation parsing and serialization.
+ *
+ * Revision History:
+ * - E. Koch | 04/04/23 | Initial Creation of Fen class
+ */
 #ifndef FEN_H
 #define FEN_H
 

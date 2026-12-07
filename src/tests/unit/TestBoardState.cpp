@@ -1,3 +1,7 @@
+/**
+ * @file TestBoardState.cpp
+ * @brief Catch2 unit tests for board endgame detection (checkmate and stalemate).
+ */
 #include <catch2/catch_test_macros.hpp>
 #include "core/Board.h"
 

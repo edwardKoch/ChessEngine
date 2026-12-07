@@ -1,3 +1,8 @@
+/**
+ * @file MoveList.h
+ * @author Edward Koch
+ * @brief Declares and implements the fixed-capacity stack-allocated MoveList container.
+ */
 #pragma once
 #include "core/ChessTypes.h"
 #include "core/Move.h"

@@ -1,14 +1,11 @@
-//-------------------------------------------------------
-//
-// File: Piece.h
-// Author: Edward Koch
-// Description: Holds the definition of the Piece Class
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    03/04/23    Initial Creation of Bishop class
-//-------------------------------------------------------
+/**
+ * @file Bishop.cpp
+ * @author Edward Koch
+ * @brief Implements the Bishop class for diagonal sliding piece movement.
+ *
+ * Revision History:
+ * - E. Koch | 03/04/23 | Initial Creation of Bishop class
+ */
 #include <cctype>
 
 #include "pieces/Bishop.h"

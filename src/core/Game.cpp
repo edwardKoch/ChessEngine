@@ -1,18 +1,15 @@
+/**
+ * @file Game.cpp
+ * @author Edward Koch
+ * @brief Implements the Game class managing the main game loop, menus, and turn handling.
+ *
+ * Revision History:
+ * - E. Koch | 03/07/23 | Initial Creation of Game class
+ */
 #include "core/ChessTypes.h"
 
 #include "tests/PerfTest.h"
 
-//-------------------------------------------------------
-//
-// File: Game.h
-// Author: Edward Koch
-// Description: Holds the definition of the Game Class
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    03/07/23    Initial Creation of Game class
-//-------------------------------------------------------
 #include <iostream>
 
 #include "Board.h"
@@ -100,7 +97,7 @@ void Game::play()
             }
         }
 
-        // Handle White AI Turn - DISABLED
+        // Handle White AI Turn
         if (board->fen.activeColor == WHITE && whiteAIEnabled && result == IN_PROGRESS)
         {
             // Display a 'Thinking' symbol so we know the AI is thinking
@@ -141,8 +138,8 @@ void Game::play()
 }
 
 /**
- * @brief Prompts the user to select game settings.
- * @return True if valid options are selected, false otherwise.
+ * @brief Prompts the user to select game settings from the main menu.
+ * @return True when a mode setup completes or if the window closes, false otherwise.
  */
 bool Game::getSettings()
 {
@@ -173,9 +170,10 @@ bool Game::getSettings()
             {
                 // Get the Square that was clicked on
                 Squares sq = drawer->mouseToSquare(event);
+                // Map clicked rank row to the corresponding main menu option
                 switch (sq / Chess::NumRanks)
                 {
-                // Human vs Human drawn in the 5th File
+                // Human vs Human (rank row 3)
                 case 3:
                     mode = PVP;
                     if (getPvpSettings())
@@ -184,7 +182,7 @@ bool Game::getSettings()
                     }
                     break;
 
-                    // Human vs Human drawn in the 4th File
+                    // Human vs Computer (rank row 4)
                 case 4:
                     mode = PVC;
                     if (getPvcSettings())
@@ -193,7 +191,7 @@ bool Game::getSettings()
                     }
                     break;
 
-                    // Computer vs Computer
+                    // Computer vs Computer (rank row 5)
                 case 5:
                     mode = CVC;
                     if (getCvcSettings())
@@ -202,7 +200,7 @@ bool Game::getSettings()
                     }
                     break;
 
-                    // Run Perft Tests
+                    // Run Perft Tests (rank row 6)
                 case 6:
                     std::cout << "Running performance tests (Perft) from GUI menu...\n";
                     PerfTest::runAllPerft();
@@ -218,11 +216,12 @@ bool Game::getSettings()
 }
 
 /**
- * @brief Prompts the user to select PVP (Player vs Player) settings.
- * @return True if the start button is pressed, false if the right click is performed.
+ * @brief Configures settings for PVP (Player vs Player) mode by disabling both AIs.
+ * @return Always returns true.
  */
 bool Game::getPvpSettings()
 {
+    // Disable both AI engines so both sides are controlled via GUI clicks
     whiteAIEnabled = false;
     blackAIEnabled = false;
 
@@ -231,7 +230,7 @@ bool Game::getPvpSettings()
 
 /**
  * @brief Prompts the user to select PVC (Player vs Computer) settings.
- * @return True if the start button is pressed, false if the right click is performed.
+ * @return True if the start button is clicked, false on right-click or window close.
  */
 bool Game::getPvcSettings()
 {
@@ -324,7 +323,7 @@ bool Game::getPvcSettings()
 
 /**
  * @brief Prompts the user to select CVC (Computer vs Computer) settings.
- * @return True if the start button is pressed, false if the right click is performed.
+ * @return True if the start button is clicked, false on right-click or window close.
  */
 bool Game::getCvcSettings()
 {
@@ -393,7 +392,7 @@ bool Game::getCvcSettings()
 }
 
 /**
- * @brief Processes a mouse click event.
+ * @brief Processes a mouse click event and dispatches left or right click handlers.
  * @param event The SFML event to process.
  */
 void Game::processMouseClick(sf::Event event)
@@ -412,7 +411,7 @@ void Game::processMouseClick(sf::Event event)
 }
 
 /**
- * @brief Processes a left click event.
+ * @brief Processes a left click event for piece selection and move execution.
  * @param event The SFML event to process.
  */
 void Game::processLeftClick(sf::Event event)
@@ -467,11 +466,12 @@ void Game::processLeftClick(sf::Event event)
 }
 
 /**
- * @brief Selects a piece at a given square.
+ * @brief Selects a piece at a given square if it belongs to the active color.
  * @param sq The square from which to select the piece.
  */
 void Game::selectPieceAt(Squares sq)
 {
+    // Only allow selecting non-empty squares occupied by the side to move
     if (!board->isSquareEmpty(sq) && board->getPieceColorAt(sq) == board->fen.activeColor)
     {
         selectedSquare = sq;
@@ -485,7 +485,7 @@ void Game::selectPieceAt(Squares sq)
 }
 
 /**
- * @brief Processes a right click event.
+ * @brief Processes a right click event to undo two plies and clear selection.
  * @param event The SFML event to process.
  */
 void Game::processRightClick(sf::Event event)
@@ -508,7 +508,7 @@ void Game::processRightClick(sf::Event event)
 }
 
 /**
- * @brief Moves a piece from a start square to an end square.
+ * @brief Finds and executes the matching legal move from start to end on the board.
  * @param start The starting square of the piece.
  * @param end The ending square of the piece.
  */

@@ -1,14 +1,11 @@
-//-------------------------------------------------------
-//
-// File: Rook.cpp
-// Author: Edward Koch
-// Description: Holds the definition of the Rook Class
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    03/04/23    Initial Creation of Rook class
-//-------------------------------------------------------
+/**
+ * @file Rook.cpp
+ * @author Edward Koch
+ * @brief Implements the Rook class for orthogonal sliding piece movement.
+ *
+ * Revision History:
+ * - E. Koch | 03/04/23 | Initial Creation of Rook class
+ */
 #include <cctype>
 
 #include "core/ChessTypes.h"

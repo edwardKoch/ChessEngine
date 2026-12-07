@@ -1,17 +1,11 @@
-//-------------------------------------------------------
-//
-// File: Queen.h
-// Author: Edward Koch
-// Description: Holds the declaration of the Queen class.
-//              Queens combine the movement of a rook and bishop: they slide
-//              along all eight rays (four orthogonal + four diagonal) any number
-//              of squares. Movement is delegated to SlidingPiece::calculateSlidingMoves().
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    03/04/23    Initial Creation of Queen class
-//-------------------------------------------------------
+/**
+ * @file Queen.h
+ * @author Edward Koch
+ * @brief Declares the Queen class for 8-ray orthogonal and diagonal sliding movement.
+ *
+ * Revision History:
+ * - E. Koch | 03/04/23 | Initial Creation of Queen class
+ */
 #ifndef QUEEN_H
 #define QUEEN_H
 

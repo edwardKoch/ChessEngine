@@ -1,34 +1,39 @@
-//-------------------------------------------------------
-//
-// File: Piece.h
-// Author: Edward Koch
-// Description: Holds the definition of the Piece Class
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    03/04/23    Initial Creation of Pawn class
-//-------------------------------------------------------
+/**
+ * @file Pawn.cpp
+ * @author Edward Koch
+ * @brief Implements the Pawn class for forward pushes, captures, en passant, and promotion.
+ *
+ * Revision History:
+ * - E. Koch | 03/04/23 | Initial Creation of Pawn class
+ */
 #include <cctype>
 
 #include "pieces/Pawn.h"
 
-// Default Constructor
+/**
+ * @brief Constructs a Pawn piece with its color and starting square.
+ * @param colorIn Piece color (WHITE or BLACK).
+ * @param posIn Initial board square position.
+ */
 Pawn::Pawn(Colors colorIn, Squares posIn)
     : Piece('p', colorIn, posIn)
 {
     type = PAWN;
 }
 
-// Default Destructor
+/**
+ * @brief Destroys the Pawn object.
+ */
 Pawn::~Pawn()
 {
 
 }
 
-// @purpose: Calculate all possible moves given a character representation of the boad
-// @parameters: Character Representation of the board, Color of piece that is moving
-// @return: None
+/**
+ * @brief Calculates all legal Pawn pushes, captures, en passant captures, and promotions.
+ * @param board Pointer to the current Board state.
+ * @param turn Active color to move.
+ */
 void Pawn::calculateMoves(Board* board, Colors turn)
 {
     (void)board;
@@ -173,9 +178,12 @@ void Pawn::calculateMoves(Board* board, Colors turn)
     }
 }
 
-// @purpose: Check if En Passant will cause a check
-// @parameters: board index to move to, board object to search
-// @return: None
+/**
+ * @brief Verifies that an en passant capture does not expose the friendly King to a horizontal rank check.
+ * @param end Destination en passant square index.
+ * @param board Pointer to the current Board state.
+ * @return True if the en passant capture leaves the King safe, false otherwise.
+ */
 bool Pawn::safeEnPassant(int end, Board* board)
 {
     (void)end;
@@ -303,9 +311,10 @@ bool Pawn::safeEnPassant(int end, Board* board)
 }
 
 
-// @purpose: Add All possible moves to the move list - including opssible promotion
-// @parameters: Square to move to
-// @return: None
+/**
+ * @brief Adds pawn moves to the move list, expanding into all 4 promotion choices on the back rank.
+ * @param end Destination square index.
+ */
 void Pawn::addPawnMoves(int end)
 {
     // Handle Pawn promotion

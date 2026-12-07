@@ -1,15 +1,11 @@
-//-------------------------------------------------------
-//
-// File: Bitboard.cpp
-// Author: Edward Koch
-// Description: Implements BitboardUtils::toString, which renders a 64-bit
-//              bitboard as a human-readable 8x8 console grid for debugging.
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    (orig)    Initial Creation
-//-------------------------------------------------------
+/**
+ * @file Bitboard.cpp
+ * @author Edward Koch
+ * @brief Implements BitboardUtils::toString to render a 64-bit bitboard as an 8x8 ASCII grid.
+ *
+ * Revision History:
+ * - E. Koch | (orig) | Initial Creation
+ */
 #include "Bitboard.h"
 #include <iostream>
 #include <sstream>

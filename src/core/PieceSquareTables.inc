@@ -1,20 +1,20 @@
-//-------------------------------------------------------
-//
-// File: PieceSquareTables.inc
-// Author: Edward Koch
-// Description: Holds the Definitions of the Piece Square Tables
-//              taken from https://www.chessprogramming.org/Simplified_Evaluation_Function
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    04/14/23    Initial Creation of Piece Square Tables
-//-------------------------------------------------------
+/**
+ * @file PieceSquareTables.inc
+ * @author Edward Koch
+ * @brief Static piece-square evaluation tables (PSQT) for all chess piece types.
+ *
+ * Tables are indexed as [Color][Square] (WHITE=0, BLACK=1; A8=0 .. H1=63)
+ * and derived from https://www.chessprogramming.org/Simplified_Evaluation_Function
+ * with fianchetto tweaks.
+ *
+ * Revision History:
+ * - E. Koch | 04/14/23 | Initial Creation of Piece Square Tables
+ */
 #pragma once
 
 #include "ChessTypes.h"
 
-// Modified to encourage Fianchetto
+// Pawn positional bonus table (modified to encourage fianchetto structures)
 const int PAWN_PSQT[BLACK + 1][Chess::NumSquares] = 
 {
     // WHITE_PAWN_PSQT
@@ -41,6 +41,7 @@ const int PAWN_PSQT[BLACK + 1][Chess::NumSquares] =
     }
 };
 
+// Knight positional bonus table (encourages central outposts, penalizes rim squares)
 const int KNIGHT_PSQT[BLACK + 1][Chess::NumSquares] = 
 {
     // WHITE_KNIGHT_PSQT
@@ -67,7 +68,7 @@ const int KNIGHT_PSQT[BLACK + 1][Chess::NumSquares] =
     }
 };
 
-// Modified to encourage Fianchetto
+// Bishop positional bonus table (modified to encourage fianchetto structures)
 const int BISHOP_PSQT[BLACK + 1][Chess::NumSquares] = 
 {
     // WHITE_BISHOP_PSQT
@@ -94,6 +95,7 @@ const int BISHOP_PSQT[BLACK + 1][Chess::NumSquares] =
     }
 };
 
+// Rook positional bonus table (rewards 7th-rank penetration and central castling files)
 const int ROOK_PSQT[BLACK + 1][Chess::NumSquares] = 
 {
     // WHITE_ROOK_PSQT
@@ -120,6 +122,7 @@ const int ROOK_PSQT[BLACK + 1][Chess::NumSquares] =
     }
 };
 
+// Queen positional bonus table (encourages centralized activity, penalizes corners)
 const int QUEEN_PSQT[BLACK + 1][Chess::NumSquares] = 
 {
     // WHITE_QUEEN_PSQT

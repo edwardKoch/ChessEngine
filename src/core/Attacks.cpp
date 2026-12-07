@@ -1,26 +1,16 @@
-//-------------------------------------------------------
-//
-// File: Attacks.cpp
-// Author: Edward Koch
-// Description: Implements attack table initialization and all piece-attack
-//              query functions declared in Attacks.h.
-//
-//              Non-sliding attacks (knight, king, pawn) are precomputed into
-//              static lookup tables during initAttacks() so that queries are O(1).
-//
-//              Sliding attacks (bishop, rook, queen) are computed on-the-fly
-//              using classical ray-casting with occupancy masking. Each ray
-//              extends until it hits the board edge or an occupied square.
-//              The first blocker in each ray IS included (represents a capture).
-//
-//              All square indices use the layout: 0 = A8 (top-left), 63 = H1
-//              (bottom-right), advancing file-first then rank-first.
-//
-// Revision History
-// Author    Date    Description
-//-------------------------------------------------------
-// E. Koch    (orig)    Initial Creation of Attacks module
-//-------------------------------------------------------
+/**
+ * @file Attacks.cpp
+ * @author Edward Koch
+ * @brief Implements attack table initialization and all piece-attack query functions.
+ *
+ * Non-sliding attacks (knight, king, pawn) are precomputed into static lookup tables during
+ * initAttacks() for O(1) queries. Sliding attacks (bishop, rook, queen) are computed
+ * on-the-fly using ray-casting with occupancy masking, including the first blocker.
+ * Square layout: 0 = A8 (top-left), 63 = H1 (bottom-right), file-first then rank-first.
+ *
+ * Revision History:
+ * - E. Koch | (orig) | Initial Creation of Attacks module
+ */
 #include "Attacks.h"
 
 namespace Attacks {

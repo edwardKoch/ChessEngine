@@ -82,6 +82,18 @@ public:
     GameResults getGameStatus();
 
     /**
+     * @brief Computes the full 64-bit Zobrist hash key from scratch for the current board position.
+     * @return uint64_t 64-bit Zobrist hash.
+     */
+    uint64_t computeZobristKey() const;
+
+    /**
+     * @brief Returns the current 64-bit Zobrist hash key for the position.
+     * @return uint64_t 64-bit Zobrist hash.
+     */
+    inline uint64_t getZobristKey() const { return currentState.zobristKey; }
+
+    /**
      * @brief Generates a heap-allocated FEN piece placement string from the bitboard state.
      * @return const char* Pointer to C-string representing FEN piece placement (e.g., "rnbqkbnr/pppppppp/...").
      * @note Caller is responsible for lifetime management if stored outside internal FEN updates.
@@ -288,9 +300,6 @@ private:
 
     // FEN object storing the full game state (active color, castling, en passant, clocks)
     Fen fen;
-
-    // Current Zobrist hash of the board position (used for TT lookup and repetition)
-    uint64_t zobristKey;
 
     // Current game result (IN_PROGRESS until a terminal condition is detected)
     GameResults gameStatus;

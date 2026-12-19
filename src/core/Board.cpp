@@ -12,6 +12,7 @@
 #include "Board.h"
 #include "core/ChessTypes.h"
 #include "core/Logger.h"
+#include "core/Zobrist.h"
 
 /**
  * @brief Constructs and initializes a Board object from a FEN string.
@@ -179,6 +180,38 @@ void Board::initializeBoard()
     // Copy en passant square and halfmove clock from parsed FEN state
     currentState.epSquare = (Squares)fen.enPassantTarget;
     currentState.fiftyMoveRule = fen.halfmoveClock;
+
+    // Initialize Zobrist keys and compute initial hash
+    Zobrist::init();
+    currentState.zobristKey = computeZobristKey();
+}
+
+/**
+ * @brief Computes the full 64-bit Zobrist hash key from scratch for the current board position.
+ * @return uint64_t 64-bit Zobrist hash.
+ */
+uint64_t Board::computeZobristKey() const
+{
+    uint64_t key = 0ULL;
+    for (int sq = A8; sq <= H1; ++sq)
+    {
+        if (!isSquareEmpty((Squares)sq))
+        {
+            Colors c = getPieceColorAt((Squares)sq);
+            PieceTypes pt = getPieceTypeAt((Squares)sq);
+            key ^= Zobrist::pieceKeys[c][pt][sq];
+        }
+    }
+    if (fen.activeColor == BLACK)
+    {
+        key ^= Zobrist::sideToMoveKey;
+    }
+    key ^= Zobrist::castlingKeys[currentState.castlingRights & 0xF];
+    if (currentState.epSquare != INVALID)
+    {
+        key ^= Zobrist::enPassantKeys[currentState.epSquare % 8];
+    }
+    return key;
 }
 
 /**
@@ -1040,7 +1073,18 @@ void Board::makeMove(Move move)
     // Record captured piece on currentState so undoMove() can restore it before popping stateHistory
     currentState.capturedPiece = captured;
     Squares oldEp = currentState.epSquare;
+    uint8_t oldCastling = currentState.castlingRights;
     currentState.epSquare = INVALID;
+
+    // --- Incremental Zobrist Hash Updates (Remove old state features) ---
+    if (oldEp != INVALID)
+    {
+        currentState.zobristKey ^= Zobrist::enPassantKeys[oldEp % 8];
+    }
+    currentState.zobristKey ^= Zobrist::castlingKeys[oldCastling & 0xF];
+
+    // Remove moving piece from start square
+    currentState.zobristKey ^= Zobrist::pieceKeys[us][pt][move.start];
 
     // Move the piece from start to end in both piece and color bitboards via XOR
     Bitboard fromTo = (1ULL << move.start) | (1ULL << move.end);
@@ -1053,6 +1097,7 @@ void Board::makeMove(Move move)
         Bitboard capMask = (1ULL << move.end);
         pieceBB[captured] ^= capMask;
         colorBB[them] ^= capMask;
+        currentState.zobristKey ^= Zobrist::pieceKeys[them][captured][move.end];
     }
 
     // Handle En Passant
@@ -1063,6 +1108,7 @@ void Board::makeMove(Move move)
         Bitboard epMask = (1ULL << epCapSq);
         pieceBB[PAWN] ^= epMask;
         colorBB[them] ^= epMask;
+        currentState.zobristKey ^= Zobrist::pieceKeys[them][PAWN][epCapSq];
     }
 
     // Handle Double Pawn Push
@@ -1080,6 +1126,11 @@ void Board::makeMove(Move move)
         Bitboard endMask = (1ULL << move.end);
         pieceBB[PAWN] ^= endMask;
         pieceBB[promoType] ^= endMask;
+        currentState.zobristKey ^= Zobrist::pieceKeys[us][promoType][move.end];
+    }
+    else
+    {
+        currentState.zobristKey ^= Zobrist::pieceKeys[us][pt][move.end];
     }
 
     // Handle Castling
@@ -1087,16 +1138,29 @@ void Board::makeMove(Move move)
     {
         // Relocate the corresponding rook between its corner and castled square
         Bitboard rookFromTo = 0ULL;
-        if (move.end == G1)      rookFromTo = (1ULL << H1) | (1ULL << F1);
-        else if (move.end == C1) rookFromTo = (1ULL << A1) | (1ULL << D1);
-        else if (move.end == G8) rookFromTo = (1ULL << H8) | (1ULL << F8);
-        else if (move.end == C8) rookFromTo = (1ULL << A8) | (1ULL << D8);
+        Squares rStart = INVALID, rEnd = INVALID;
+        if (move.end == G1)      { rookFromTo = (1ULL << H1) | (1ULL << F1); rStart = H1; rEnd = F1; }
+        else if (move.end == C1) { rookFromTo = (1ULL << A1) | (1ULL << D1); rStart = A1; rEnd = D1; }
+        else if (move.end == G8) { rookFromTo = (1ULL << H8) | (1ULL << F8); rStart = H8; rEnd = F8; }
+        else if (move.end == C8) { rookFromTo = (1ULL << A8) | (1ULL << D8); rStart = A8; rEnd = D8; }
         pieceBB[ROOK] ^= rookFromTo;
         colorBB[us] ^= rookFromTo;
+
+        currentState.zobristKey ^= Zobrist::pieceKeys[us][ROOK][rStart];
+        currentState.zobristKey ^= Zobrist::pieceKeys[us][ROOK][rEnd];
     }
 
     // Clear castling rights if either origin or destination touches a king/rook home square
     currentState.castlingRights &= getCastlingMask(move.start) & getCastlingMask(move.end);
+
+    // --- Incremental Zobrist Hash Updates (Add new state features) ---
+    currentState.zobristKey ^= Zobrist::castlingKeys[currentState.castlingRights & 0xF];
+    if (currentState.epSquare != INVALID)
+    {
+        currentState.zobristKey ^= Zobrist::enPassantKeys[currentState.epSquare % 8];
+    }
+    currentState.zobristKey ^= Zobrist::sideToMoveKey;
+
     // Reset fifty-move clock on pawn moves or captures; otherwise increment
     currentState.fiftyMoveRule = (pt == PAWN || captured != NUM_PIECES) ? 0 : currentState.fiftyMoveRule + 1;
 

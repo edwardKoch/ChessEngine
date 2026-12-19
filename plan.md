@@ -10,15 +10,16 @@ The following foundational architecture and Level 1–3.2 milestones are **verif
 * **UI & Legacy `Piece*` Decoupling:** `Move` (`src/core/Move.h/.cpp`), `Game` (`src/core/Game.cpp`), `ChessGraphics` (`src/ui/ChessGraphics.cpp`), `Board.h`, and `PerfTest.cpp` are decoupled from `Piece*`; `src/pieces` is removed from `CMakeLists.txt` sources and include directories.
 * **Unit & Perft Test Suites:** `TestFen.cpp`, `TestBoardState.cpp`, `TestMoveGen.cpp`, `TestBitboards.cpp`, `TestTT.cpp`, and `TestZobrist.cpp` (`src/tests/unit/`) pass; `PerfTest` (`src/tests/PerfTest.cpp`) passes all 6 standard positions.
 * **Transposition Table:** `src/core/TranspositionTable.h/.cpp` implements 16-byte `alignas(16) TTEntry`, `TTFlag`, `packMove`/`unpackMove`, power-of-2 bitmask indexing, `store`/`probe`, and mate-score normalization (`MATE_SCORE = 30000`, `MATE_THRESHOLD = 29000`). Note: `TranspositionTable(size_t size)` has no default argument, so member instances must be initialized with a size (e.g., `tt(1 << 20)`).
-* **Zobrist Hashing:** `src/core/Zobrist.h` provides `#pragma once`, C++17 `inline` key tables, and `Zobrist::init()`; `Board` (`src/core/Board.h/.cpp`) maintains `currentState.zobristKey` incrementally in `makeMove()` / `undoMove()` and exposes `computeZobristKey()` and `getZobristKey()`.
+* **Zobrist Hashing:** `src/core/Zobrist.h` provides `#pragma once`, C++17 `inline` key tables, and `Zobrist::init()`; `Board` (`src/core/Board.h/.cpp`) maintains `currentState.zobristKey` incrementally in `makeMove()` / `undoMove()` and exposes `computeZobristKey()`, `getZobristKey()`, `getSideToMove()`, and `getPieceBB(PieceTypes)`.
 
 ---
 
 ## Audit Findings & Guardrails
 
 ### Residual Debt & Incomplete Items Flagged During Audit
-1. **Remaining Legacy `ChessAI` Cleanup (Scheduled in Tasks 4 and 8):**
-   - `src/core/ChessAI.h:24`, `src/core/ChessAI.cpp:18,522` still reference `class Piece;`, `#include "pieces/Piece.h"`, and stub `getPsqtModifier(Board*, Piece*)` (to be removed in Task 4).
+1. **Broken Partial State from Task 4 Run (Must Fix in Task 4A):**
+   - `src/core/ChessAI.h` currently has a duplicate `#ifndef CHESS_AI_H ... #endif` block prepended at lines 1–43 above the original file (lines 46–250). Because `src/core/ChessAI.cpp` was not updated, the build currently fails on `ChessAI.cpp` (`pvNode`, `RootMoveTask`, `miniMax`, `evaluateRootMove`, `getPsqtModifier` mismatch).
+   - `src/core/ChessAI.h:69`, `src/core/ChessAI.cpp:18,522` still reference `class Piece;`, `#include "pieces/Piece.h"`, and stub `getPsqtModifier(Board*, Piece*)` (to be removed in Task 4A).
    - `src/core/ChessAI.cpp:580` has `// TODO - Check for friendly pieces in the move list` inside `calculateProtectionScore` (to be removed in Task 8).
 2. **Levels 3.3–3.4, 4, and 5 (Not Started):**
    - `ChessAI` still uses two-sided `miniMax` + `std::async` + `board->clone()` and legacy static evaluation.
@@ -42,47 +43,56 @@ The following foundational architecture and Level 1–3.2 milestones are **verif
 
 ## Remaining Atomic Tasks (Ordered by Dependency)
 
-### Task 4 (Sub-Phase 3.3): Quiescence Search, Negamax Core & MVV-LVA in `ChessAI`
-- [ ] Replace `ChessAI::miniMax`/`board->clone()` with single-board Negamax, Quiescence Search, MVV-LVA capture ordering, and `TestSearch.cpp`.
+### Task 4A (Sub-Phase 3.3a): Fix `ChessAI.h` & Implement Single-Board Negamax + Quiescence in `ChessAI.cpp`
+- [ ] Overwrite `ChessAI.h` cleanly (removing the duplicate header block) and update `ChessAI.cpp` to single-board Negamax + Quiescence Search + MVV-LVA.
 
 ```text
-Objective: Replace ChessAI's cloned-board minimax with single-board makeMove/undoMove Negamax, Quiescence Search with MVV-LVA + delta pruning, and unit tests.
+Objective: Fix the duplicated ChessAI.h header and replace ChessAI.cpp's cloned-board minimax with single-board makeMove/undoMove Negamax and Quiescence Search with MVV-LVA + delta pruning.
 
 Allowed Files (Strict Scope):
-- Read: src/core/EvaluationTypes.h, src/core/MoveList.h, src/core/TranspositionTable.h
-- Read/Edit: src/core/Board.h, src/core/ChessAI.h, src/core/ChessAI.cpp
-- Create: src/tests/unit/TestSearch.cpp
-- FORBIDDEN: Do NOT edit Board.cpp, Game.*, UI files, or CMakeLists.txt.
+- Read: src/core/Board.h, src/core/EvaluationTypes.h, src/core/MoveList.h, src/core/TranspositionTable.h, src/core/Logger.h
+- Read/Edit: src/core/ChessAI.h, src/core/ChessAI.cpp
+- FORBIDDEN: Do NOT edit Board.h, Board.cpp, Game.*, UI files, CMakeLists.txt, or create TestSearch.cpp yet.
 
 Existing Context / Interfaces to Use:
+- `Board.h` already provides `getSideToMove() const`, `getPieceBB(PieceTypes) const`, `isInCheck(Colors) const`, `generateLegalMoves(MoveList&, Colors)`, `makeMove(Move)`, `undoMove()`, `isSquareEmpty(Squares) const`, `getPieceTypeAt(Squares) const`.
 - `Board::makeMove()` does NOT update `gameStatus` (for perft speed), so terminal states during search MUST be detected via `MoveList moves; board->generateLegalMoves(moves, us);` (`moves.empty()` -> `inCheck ? (-MATE_SCORE + ply) : 0`).
 - `MATE_SCORE` (`30000`) is defined in `src/core/TranspositionTable.h`.
-- `ChessAI::evaluateBoard(Board* board)` currently returns a score from WHITE's perspective (`+` = White ahead).
+- `ChessAI::evaluateBoard(Board* board)` (at line 474 of `ChessAI.cpp`) returns a score from WHITE's perspective (`+` = White ahead).
 - `Game.cpp` calls `ChessAI::getBestMove(Board* boardIn, Colors color)` and `ChessAI::setDepth(int)`.
 
 Step-by-Step Implementation Rules:
-1. In `src/core/Board.h`, add two public const inline getters:
-   - `inline Colors getSideToMove() const { return fen.activeColor; }`
-   - `inline Bitboard getPieceBB(PieceTypes pt) const { return pieceBB[pt]; }`
-2. In `src/core/ChessAI.h` and `src/core/ChessAI.cpp`:
-   - Remove unused `class Piece;`, `#include "pieces/Piece.h"`, and `getPsqtModifier(Board*, Piece*)`.
-   - Add `int evaluateSideToMove(Board* board)` returning `(board->getSideToMove() == WHITE) ? evaluateBoard(board) : -evaluateBoard(board);`.
-   - Implement `int quiescenceSearch(Board* board, int alpha, int beta, int ply)`:
-     - Increment `nodesSearched`. If `ply >= 64`, return `evaluateSideToMove(board);`.
-     - Check `bool inCheck = board->isInCheck(board->getSideToMove());`.
-     - Generate legal moves into `MoveList moves; board->generateLegalMoves(moves, board->getSideToMove());`.
-     - If `moves.empty()`, return `inCheck ? (-MATE_SCORE + ply) : 0;`.
-     - If `!inCheck`: compute `int standPat = evaluateSideToMove(board);`; if `standPat >= beta`, return `beta;`; if `standPat > alpha`, `alpha = standPat;`.
-     - If `inCheck`, search all legal evasions; otherwise filter to captures/promotions (`!board->isSquareEmpty(m.end) || m.isEnPassant || m.targetPromotion != '\0'`).
-     - Score captures with MVV-LVA (`victimScore * 10 - attackerScore`; use `PAWN_SCORE` when `m.isEnPassant == true` because `board->getPieceTypeAt(m.end)` is `NUM_PIECES`) and sort descending.
-     - Apply Delta Pruning when `!inCheck`: skip capture if `standPat + QUEEN_SCORE + 200 < alpha && m.targetPromotion == '\0'`.
-     - Recurse with `board->makeMove(m); int score = -quiescenceSearch(board, -beta, -alpha, ply + 1); board->undoMove();`. Update `alpha` and return `beta` on `score >= beta`.
-   - Convert `ChessAI` search to single-board `makeMove`/`undoMove` Negamax (removing `board->clone()` and `evaluateRootMove`), calling `quiescenceSearch(board, alpha, beta, ply)` at `depth <= 0`, while keeping `getBestMove(Board*, Colors)` and `setDepth(int)` working without mutating `boardIn` on return.
-   - Use `-31000` / `+31000` for initial alpha/beta bounds (NEVER `INT_MIN`, as negating `INT_MIN` is UB).
-3. Create `src/tests/unit/TestSearch.cpp` (`#include <catch2/catch_test_macros.hpp>`) verifying:
-   - Mate-in-1 (`"r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4"`, expects `H5 -> F7`).
-   - Capture undefended queen (`"4k3/8/8/3q4/8/8/3R4/4K3 w - - 0 1"`, expects `D2 -> D5`).
-4. Do NOT leave `// TODO` stubs or compiler warnings.
+1. Overwrite `src/core/ChessAI.h` cleanly (removing the duplicate lines 1-43 / old lines 46-250 split and `class Piece;` / `pvNode` / `RootMoveTask` / `miniMax` / `evaluateRootMove` / `getPsqtModifier`):
+   - Keep a single `#ifndef CHESS_AI_H ... #endif` guard.
+   - Public methods: `ChessAI(Colors colorIn, int depthIn);`, `~ChessAI();`, `void setDepth(int strength);`, `Move getBestMove(Board* boardIn, Colors color);`.
+   - Private fields: `int DEPTH;`, `std::atomic<int> nodesSearched;`, `Colors aiPlayer;`, `mvVector lastPV;`.
+   - Private methods: `int evaluateSideToMove(Board* board);`, `int quiescenceSearch(Board* board, int alpha, int beta, int ply);`, `int negamax(Board* board, int depth, int alpha, int beta, int ply);`, `int getMvvLvaScore(Board* board, const Move& move) const;`, `int evaluateBoard(Board* board);`, `int calculateMaterialScore(Board* board);`, `bool isEndgame(Board* board);`, `int calculateMobilityScore(Board* board);`, `int calculateProtectionScore(Board* board);`, `int calculateCheckScore(Board* board);`, `int calculateEndgameScore(Board* board);`.
+2. In `src/core/ChessAI.cpp`:
+   - Remove `#include "pieces/Piece.h"` and add `#include "core/MoveList.h"` and `#include "core/TranspositionTable.h"`.
+   - Keep `ChessAI::ChessAI`, `ChessAI::~ChessAI`, `ChessAI::setDepth`, and `evaluateBoard`..`calculateEndgameScore` (removing `getPsqtModifier(Board*, Piece*)`).
+   - Replace `getBestMove`, `miniMax` (both overloads), `evaluateRootMove`, and `moveOrdering` with:
+     - `evaluateSideToMove(Board* board)`: returns `(board->getSideToMove() == WHITE) ? evaluateBoard(board) : -evaluateBoard(board);`.
+     - `getMvvLvaScore(Board* board, const Move& move) const`: compute `victimScore * 10 - attackerScore` using `PieceScores[...]`; use `PAWN_SCORE` as `victimScore` when `move.isEnPassant == true` (since `board->getPieceTypeAt(move.end)` is `NUM_PIECES`), and handle promotions (`move.targetPromotion != '\0'`).
+     - `quiescenceSearch(Board* board, int alpha, int beta, int ply)`:
+       - Increment `nodesSearched`. If `ply >= 64`, return `evaluateSideToMove(board);`.
+       - `Colors us = board->getSideToMove(); bool inCheck = board->isInCheck(us);`.
+       - `MoveList moves; board->generateLegalMoves(moves, us);`.
+       - If `moves.empty()`, return `inCheck ? (-MATE_SCORE + ply) : 0;`.
+       - If `!inCheck`: `int standPat = evaluateSideToMove(board);`; if `standPat >= beta`, return `beta;`; if `standPat > alpha`, `alpha = standPat;`.
+       - If `inCheck`, search all `moves`; otherwise filter to captures/promotions (`!board->isSquareEmpty(m.end) || m.isEnPassant || m.targetPromotion != '\0'`).
+       - Sort filtered moves descending by `getMvvLvaScore(board, m)`.
+       - If `!inCheck && standPat + QUEEN_SCORE + 200 < alpha && m.targetPromotion == '\0'`, continue (delta pruning).
+       - Recurse via `board->makeMove(m); int score = -quiescenceSearch(board, -beta, -alpha, ply + 1); board->undoMove();`. Update `alpha`; return `beta` if `score >= beta`.
+     - `negamax(Board* board, int depth, int alpha, int beta, int ply)`:
+       - If `depth <= 0`, return `quiescenceSearch(board, alpha, beta, ply);`.
+       - Increment `nodesSearched`. `Colors us = board->getSideToMove(); bool inCheck = board->isInCheck(us);`.
+       - `MoveList moves; board->generateLegalMoves(moves, us);`.
+       - If `moves.empty()`, return `inCheck ? (-MATE_SCORE + ply) : 0;`.
+       - Order captures first using `getMvvLvaScore` (or `std::sort`).
+       - Loop moves: `board->makeMove(m); int score = -negamax(board, depth - 1, -beta, -alpha, ply + 1); board->undoMove();`. Update `alpha`; if `score >= beta`, return `beta;`. Return `alpha`.
+     - `getBestMove(Board* boardIn, Colors color)`:
+       - Reset `nodesSearched = 0;`, generate root legal moves into `MoveList moves; boardIn->generateLegalMoves(moves, color);`, loop root moves using `makeMove` / `-negamax(boardIn, std::max(0, DEPTH - 1), -31000, -alpha, 1)` / `undoMove()` (NEVER `INT_MIN`), and return the best `Move` without leaving `boardIn` mutated.
+3. Do NOT leave compiler warnings under `/W4`.
 
 Verification & Done Criteria:
 Run in PowerShell:
@@ -90,7 +100,38 @@ Run in PowerShell:
   .\build.ps1 -CleanApp
   .\build\Release\ChessEngineTests.exe
   .\build\Release\ChessEngine.exe --perft 3
-Build must succeed with 0 warnings, all Catch2 tests (including `TestSearch`) must PASS, and all 6 perft depth 3 positions must PASS.
+Build must succeed with 0 warnings, all 94 existing Catch2 assertions must PASS, and all 6 perft depth 3 positions must PASS.
+```
+
+---
+
+### Task 4B (Sub-Phase 3.3b): Create `TestSearch.cpp` Unit Tests
+- [ ] Create `src/tests/unit/TestSearch.cpp` to verify mate-in-1 and capture search behavior.
+
+```text
+Objective: Create Catch2 unit tests in TestSearch.cpp verifying ChessAI finds mate-in-1 and captures an undefended queen.
+
+Allowed Files (Strict Scope):
+- Read: src/core/ChessAI.h, src/core/Board.h, src/core/Move.h, src/core/ChessTypes.h
+- Create: src/tests/unit/TestSearch.cpp
+- FORBIDDEN: Do NOT edit Board.*, ChessAI.*, Game.*, UI files, or CMakeLists.txt.
+
+Existing Context / Interfaces to Use:
+- `ChessAI(Colors colorIn, int depthIn)` and `Move getBestMove(Board* boardIn, Colors color)` are declared in `src/core/ChessAI.h`.
+- `CMakeLists.txt` automatically globs `src/tests/unit/*.cpp`.
+
+Step-by-Step Implementation Rules:
+1. Create `src/tests/unit/TestSearch.cpp` (`#include <catch2/catch_test_macros.hpp>`) with two `SECTION`s:
+   - Mate-in-1: load `"r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4"`, run `ChessAI ai(WHITE, 2); Move best = ai.getBestMove(&board, WHITE);`, and `REQUIRE(best.start == H5); REQUIRE(best.end == F7);`.
+   - Capture undefended queen: load `"4k3/8/8/3q4/8/8/3R4/4K3 w - - 0 1"`, run `ChessAI ai(WHITE, 2); Move best = ai.getBestMove(&board, WHITE);`, and `REQUIRE(best.start == D2); REQUIRE(best.end == D5);`.
+2. Do NOT leave compiler warnings under `/W4`.
+
+Verification & Done Criteria:
+Run in PowerShell:
+  Set-ExecutionPolicy Bypass -Scope Process
+  .\build.ps1 -CleanApp
+  .\build\Release\ChessEngineTests.exe
+Build must succeed with 0 warnings and all Catch2 assertions (including `TestSearch`) must PASS.
 ```
 
 ---

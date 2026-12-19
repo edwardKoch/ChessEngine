@@ -15,7 +15,7 @@
 #include "core/Board.h"
 #include "core/Fen.h"
 #include "core/Logger.h"
-#include "core/MoveList.h"
+#include "core/TranspositionTable.h"
 
 ChessAI::ChessAI(Colors colorIn, int depthIn)
     : DEPTH(depthIn), nodesSearched(0), aiPlayer(colorIn)
@@ -41,25 +41,15 @@ int ChessAI::evaluateSideToMove(Board* board)
 
 int ChessAI::getMvvLvaScore(Board* board, const Move& move) const
 {
-    (void)board;
-    if (move.pieceCaptured == NUM_PIECES && move.piecePromoted == NUM_PIECES)
+    bool isCap = !board->isSquareEmpty(move.end) || move.isEnPassant;
+    if (!isCap && move.targetPromotion == '\0')
     {
         return 0;
     }
 
-    int victimValue = 0;
-    if (move.pieceCaptured != NUM_PIECES)
-    {
-        victimValue = PieceScores[move.pieceCaptured];
-    }
-
-    int aggressorValue = PieceScores[move.pieceMoved];
-    int score = victimValue * 10 - aggressorValue;
-    if (move.piecePromoted != NUM_PIECES)
-    {
-        score += PieceScores[move.piecePromoted];
-    }
-    return score;
+    int victimValue = move.isEnPassant ? PAWN_SCORE : (!board->isSquareEmpty(move.end) ? PieceScores[board->getPieceTypeAt(move.end)] : 0);
+    int aggressorValue = PieceScores[board->getPieceTypeAt(move.start)];
+    return victimValue * 10 - aggressorValue + (move.targetPromotion != '\0' ? QUEEN_SCORE : 0);
 }
 
 
@@ -73,35 +63,42 @@ int ChessAI::getMvvLvaScore(Board* board, const Move& move) const
  */
 int ChessAI::quiescenceSearch(Board* board, int alpha, int beta, int ply)
 {
-    (void)ply;
     ++nodesSearched;
-
-    int standPat = evaluateSideToMove(board);
-
-    if (standPat >= beta)
+    if (ply >= 64)
     {
-        return beta;
+        return evaluateSideToMove(board);
     }
 
-    const int deltaMargin = 950;
-    if (standPat < alpha - deltaMargin)
-    {
-        return alpha;
-    }
+    Colors us = board->getSideToMove();
+    bool inCheck = board->isInCheck(us);
 
-    if (standPat > alpha)
-    {
-        alpha = standPat;
-    }
-
-    Colors activeColor = board->getFen()->activeColor;
     MoveList moveList;
-    board->generateLegalMoves(moveList, activeColor);
+    board->generateLegalMoves(moveList, us);
+
+    if (moveList.empty())
+    {
+        return inCheck ? (-MATE_SCORE + ply) : 0;
+    }
+
+    int standPat = 0;
+    if (!inCheck)
+    {
+        standPat = evaluateSideToMove(board);
+        if (standPat >= beta)
+        {
+            return beta;
+        }
+        if (standPat > alpha)
+        {
+            alpha = standPat;
+        }
+    }
 
     std::vector<std::pair<int, Move>> captureMoves;
     for (const auto& m : moveList)
     {
-        if (m.pieceCaptured != NUM_PIECES || m.piecePromoted != NUM_PIECES)
+        bool isCap = !board->isSquareEmpty(m.end) || m.isEnPassant;
+        if (inCheck || isCap || m.targetPromotion != '\0')
         {
             int score = getMvvLvaScore(board, m);
             captureMoves.push_back({score, m});
@@ -115,6 +112,11 @@ int ChessAI::quiescenceSearch(Board* board, int alpha, int beta, int ply)
     for (const auto& pair : captureMoves)
     {
         const Move& m = pair.second;
+
+        if (!inCheck && standPat + QUEEN_SCORE + 200 < alpha && m.targetPromotion == '\0')
+        {
+            continue;
+        }
 
         board->makeMove(m);
         int score = -quiescenceSearch(board, -beta, -alpha, ply + 1);
@@ -137,32 +139,18 @@ int ChessAI::negamax(Board* board, int depth, int alpha, int beta, int ply)
 {
     ++nodesSearched;
 
-    GameResults result = board->getGameStatus();
-    if (result != IN_PROGRESS)
-    {
-        if (result == WHITE_WIN || result == BLACK_WIN)
-        {
-            return -WIN_SCORE + ply;
-        }
-        return 0;
-    }
-
     if (depth <= 0)
     {
         return quiescenceSearch(board, alpha, beta, ply);
     }
 
-    Colors activeColor = board->getFen()->activeColor;
+    Colors activeColor = board->getSideToMove();
     MoveList moveList;
     board->generateLegalMoves(moveList, activeColor);
 
     if (moveList.size() == 0)
     {
-        if (board->isInCheck(activeColor))
-        {
-            return -WIN_SCORE + ply;
-        }
-        return 0;
+        return board->isInCheck(activeColor) ? (-MATE_SCORE + ply) : 0;
     }
 
     std::vector<std::pair<int, Move>> scoredMoves;
@@ -177,7 +165,7 @@ int ChessAI::negamax(Board* board, int depth, int alpha, int beta, int ply)
         return a.first > b.first;
     });
 
-    int bestScore = INT_MIN;
+    int bestScore = -31000;
 
     for (const auto& pair : scoredMoves)
     {
@@ -211,7 +199,7 @@ Move ChessAI::getBestMove(Board* boardIn, Colors color)
     nodesSearched = 0;
     time_t startTime = std::time(nullptr);
 
-    Colors activeColor = boardIn->getFen()->activeColor;
+    Colors activeColor = boardIn->getSideToMove();
     MoveList moveList;
     boardIn->generateLegalMoves(moveList, activeColor);
 
@@ -221,9 +209,9 @@ Move ChessAI::getBestMove(Board* boardIn, Colors color)
     }
 
     Move bestMove = moveList[0];
-    int bestScore = INT_MIN;
-    int alpha = INT_MIN + 1000;
-    int beta = INT_MAX - 1000;
+    int bestScore = -31000;
+    int alpha = -31000;
+    int beta = 31000;
 
     std::vector<std::pair<int, Move>> scoredMoves;
     scoredMoves.reserve(moveList.size());
@@ -242,7 +230,7 @@ Move ChessAI::getBestMove(Board* boardIn, Colors color)
         const Move& m = pair.second;
 
         boardIn->makeMove(m);
-        int score = -negamax(boardIn, DEPTH - 1, -beta, -alpha, 1);
+        int score = -negamax(boardIn, std::max(0, DEPTH - 1), -beta, -alpha, 1);
         boardIn->undoMove();
 
         if (score > bestScore)

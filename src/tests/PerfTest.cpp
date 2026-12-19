@@ -12,7 +12,6 @@
 #include "core/Board.h"
 #include "core/Logger.h"
 #include "PerfTest.h"
-#include "pieces/Piece.h"
 
 Board* PerfTest::board = 0;
 

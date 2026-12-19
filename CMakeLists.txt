@@ -54,7 +54,7 @@ file(GLOB_RECURSE CORE_SOURCES "src/core/*.cpp" "src/ui/*.cpp" "src/tests/PerfTe
 file(GLOB_RECURSE CORE_HEADERS "src/*.h")
 
 # Add include directories
-include_directories(src src/pieces src/core src/ui src/tests)
+include_directories(src src/core src/ui src/tests)
 
 # Add executable target (suppress warnings on SFML via SYSTEM includes or targets)
 add_executable(ChessEngine ${CORE_SOURCES} ${CORE_HEADERS})
@@ -71,7 +71,7 @@ add_executable(ChessEngineTests
     ${TEST_SOURCES}
     ${TEST_CORE_SOURCES}
 )
-target_include_directories(ChessEngineTests PRIVATE src src/pieces src/core src/tests)
+target_include_directories(ChessEngineTests PRIVATE src src/core src/tests)
 target_link_libraries(ChessEngineTests PRIVATE Catch2::Catch2WithMain)
 
 

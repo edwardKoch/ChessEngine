@@ -324,40 +324,7 @@ private:
     std::vector<sqVector> whiteCheckPaths;
     std::vector<sqVector> blackCheckPaths;
 
-    /**
-     * @brief Moves a piece from one square to another.
-     * @param start Starting square index.
-     * @param end Destination square index.
-     * @note Legacy private declaration with no implementation in Board.cpp.
-     */
-    void movePiece(Squares start, Squares end);
 
-    /**
-     * @brief Handles en passant move validation and state updates.
-     * @param move Pointer to Move object to inspect or update.
-     * @note Legacy private declaration with no implementation in Board.cpp.
-     */
-    void checkEnPassant(Move *move);
-
-    /**
-     * @brief Handles castling move validation and rook relocation.
-     * @param move Pointer to Move object to inspect or update.
-     * @note Legacy private declaration with no implementation in Board.cpp.
-     */
-    void checkCastling(Move *move);
-
-    /**
-     * @brief Promotes a pawn that reaches the back rank.
-     * @param move Pointer to Move object to inspect or update.
-     * @note Legacy private declaration with no implementation in Board.cpp.
-     */
-    void promotePawn(Move *move);
-
-    /**
-     * @brief Clears check conditions and pinned paths from all pieces.
-     * @note Legacy private declaration with no implementation in Board.cpp.
-     */
-    void clearAllConditions();
 
     /**
      * @brief Processes all Endgame functionality and updates game status.

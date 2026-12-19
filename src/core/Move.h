@@ -24,6 +24,23 @@ public:
      */
     Move();
 
+    /**
+     * @brief Constructs a new Move object with starting and ending squares.
+     * @param startSquare Starting square.
+     * @param endSquare Ending square.
+     */
+    Move(Squares startSquare, Squares endSquare);
+
+    /**
+     * @brief Constructs a new Move object with starting square, ending square, and target promotion.
+     * @param startSquare Starting square.
+     * @param endSquare Ending square.
+     * @param promotion Promotion character ('Q', 'R', 'B', 'N', 'q', 'r', 'b', 'n').
+     */
+    Move(Squares startSquare, Squares endSquare, char promotion);
+
+
+
     // Default Destructor
     /**
      * @brief Destroys the Move object.

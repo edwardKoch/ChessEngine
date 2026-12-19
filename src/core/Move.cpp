@@ -54,6 +54,54 @@ Move::Move()
 }
 
 /**
+ * @brief Constructs a new Move object with starting and ending squares.
+ * @param startSquare Starting square.
+ * @param endSquare Ending square.
+ */
+Move::Move(Squares startSquare, Squares endSquare)
+    : pieceMoved(NUM_PIECES),
+      colorMoved(WHITE),
+      start(startSquare),
+      end(endSquare),
+      rankDisambig(0),
+      fileDisambig(0),
+      pieceCaptured(NUM_PIECES),
+      isEnPassant(false),
+      castledFrom(INVALID),
+      piecePromoted(NUM_PIECES),
+      targetPromotion('\0'),
+      oldFen()
+{
+
+}
+
+/**
+ * @brief Constructs a new Move object with starting square, ending square, and target promotion.
+ * @param startSquare Starting square.
+ * @param endSquare Ending square.
+ * @param promotion Promotion character ('Q', 'R', 'B', 'N', 'q', 'r', 'b', 'n').
+ */
+Move::Move(Squares startSquare, Squares endSquare, char promotion)
+    : pieceMoved(NUM_PIECES),
+      colorMoved(WHITE),
+      start(startSquare),
+      end(endSquare),
+      rankDisambig(0),
+      fileDisambig(0),
+      pieceCaptured(NUM_PIECES),
+      isEnPassant(false),
+      castledFrom(INVALID),
+      piecePromoted(NUM_PIECES),
+      targetPromotion(promotion),
+      oldFen()
+{
+
+}
+
+
+
+
+/**
  * @brief Destroys the Move object.
  */
 Move::~Move()

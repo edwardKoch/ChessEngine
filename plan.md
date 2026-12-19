@@ -2,13 +2,14 @@
 
 ## Completed Summary
 
-The following foundational architecture and Level 1–2 milestones are **verified complete** in the codebase (`build/Release/ChessEngine.exe` and `build/Release/ChessEngineTests.exe` compile with 0 warnings under `/W4`, all 32 Catch2 assertions pass, and Perft depth 1–3 passes at ~2.17M NPS):
+The following foundational architecture and Level 1–3.1 milestones are **verified complete** in the codebase (`build/Release/ChessEngine.exe` and `build/Release/ChessEngineTests.exe` compile with 0 warnings under `/W4`, all 51 Catch2 assertions across 5 test cases pass, and Perft depth 1–3 passes at ~2.01M NPS):
 
 * **Build, Tooling & Quality Gates:** `CMakeLists.txt` (C++17, `/W4` / `-Wall -Wextra -Wpedantic`, `ENABLE_SANITIZERS`, SFML 2.6.1, Catch2 v3.5.2), `.clang-format`, and `build.ps1` (with `$LASTEXITCODE` checks and `-CleanApp`) are in place.
 * **Bitboard Core & Attack Tables:** `src/core/Bitboard.h/.cpp`, `src/core/Attacks.h/.cpp` (with `Attacks::initAttacks()` idempotency guard), and `src/core/MoveList.h` (`MoveList`, `StateInfo`) are implemented using Big-Endian Rank-File (`A8=0..H1=63`).
 * **Bitboard Board State & Move Generation:** `Board` (`src/core/Board.h/.cpp`) maintains `pieceBB[NUM_PIECES]`, `colorBB[2]`, `stateHistory`, and `currentState`, and implements `generatePseudoLegalMoves`, `generateLegalMoves`, `makeMove`, `undoMove`, `isSquareAttacked`, `isInCheck`, `getKingSquare`, `getPieceTypeAt`, `getPieceColorAt`, `getPieceCharAt`, and `isSquareEmpty`.
 * **UI & Legacy `Piece*` Decoupling:** `Move` (`src/core/Move.h/.cpp`), `Game` (`src/core/Game.cpp`), `ChessGraphics` (`src/ui/ChessGraphics.cpp`), `Board.h`, and `PerfTest.cpp` are decoupled from `Piece*`; `src/pieces` is removed from `CMakeLists.txt` sources and include directories.
-* **Unit & Perft Test Suites:** `TestFen.cpp`, `TestBoardState.cpp`, `TestMoveGen.cpp`, and `TestBitboards.cpp` (`src/tests/unit/`) pass; `PerfTest` (`src/tests/PerfTest.cpp`) passes all 6 standard positions.
+* **Unit & Perft Test Suites:** `TestFen.cpp`, `TestBoardState.cpp`, `TestMoveGen.cpp`, `TestBitboards.cpp`, and `TestTT.cpp` (`src/tests/unit/`) pass; `PerfTest` (`src/tests/PerfTest.cpp`) passes all 6 standard positions.
+* **Transposition Table:** `src/core/TranspositionTable.h/.cpp` implements 16-byte `alignas(16) TTEntry`, `TTFlag`, `packMove`/`unpackMove`, power-of-2 bitmask indexing, `store`/`probe`, and mate-score normalization (`MATE_SCORE = 30000`, `MATE_THRESHOLD = 29000`). Note: `TranspositionTable(size_t size)` has no default argument, so member instances must be initialized with a size (e.g., `tt(1 << 20)`).
 
 ---
 
@@ -19,11 +20,10 @@ The following foundational architecture and Level 1–2 milestones are **verifie
    - `src/core/Board.h:293` still has an unused `uint64_t zobristKey;` member alongside `currentState.zobristKey` (to be removed in Task 3).
    - `src/core/ChessAI.h:24`, `src/core/ChessAI.cpp:18,522` still reference `class Piece;`, `#include "pieces/Piece.h"`, and stub `getPsqtModifier(Board*, Piece*)` (to be removed in Task 4).
    - `src/core/ChessAI.cpp:580` has `// TODO - Check for friendly pieces in the move list` inside `calculateProtectionScore` (to be removed in Task 8).
-2. **Levels 3, 4, and 5 (Not Started):**
-   - `TranspositionTable.h/.cpp` still uses legacy `TranspositionEntry` and `key % tableSize`.
+2. **Levels 3.2–3.4, 4, and 5 (Not Started):**
    - `Zobrist.h` lacks `#pragma once` and uses `static` arrays instead of C++17 `inline` variables.
    - `ChessAI` still uses two-sided `miniMax` + `std::async` + `board->clone()` and legacy static evaluation.
-   - `Evaluation.h/.cpp`, `SearchPool.h/.cpp`, `UCI.h/.cpp`, `TestTT.cpp`, `TestZobrist.cpp`, `TestSearch.cpp`, `TestEval.cpp`, and `.github/workflows/ci.yml` do not exist yet.
+   - `Evaluation.h/.cpp`, `SearchPool.h/.cpp`, `UCI.h/.cpp`, `TestZobrist.cpp`, `TestSearch.cpp`, `TestEval.cpp`, and `.github/workflows/ci.yml` do not exist yet.
 
 ### Mandatory Repository Guardrails (All Junior Agents Must Obey)
 * **Square Indexing (BERF):** `A8 = 0, B8 = 1, ..., H8 = 7`, `A1 = 56, ..., H1 = 63`, `INVALID = 64` (`src/core/ChessTypes.h`).
@@ -42,57 +42,6 @@ The following foundational architecture and Level 1–2 milestones are **verifie
 ---
 
 ## Remaining Atomic Tasks (Ordered by Dependency)
-
-### Task 2 (Sub-Phase 3.1): 16-Byte Transposition Table Contract
-- [ ] Replace `TranspositionEntry` with 16-byte `TTEntry`, `TTFlag`, bitmask indexing, packed moves, mate normalization, and `TestTT.cpp`.
-
-```text
-Objective: Refactor TranspositionTable into a 16-byte cache-aligned TTEntry table with power-of-2 bitmask indexing, packed moves, mate-score normalization, and unit tests.
-
-Allowed Files (Strict Scope):
-- Read: src/core/Move.h, src/core/ChessTypes.h
-- Read/Edit: src/core/TranspositionTable.h, src/core/TranspositionTable.cpp
-- Create: src/tests/unit/TestTT.cpp
-- FORBIDDEN: Do NOT edit Board.*, ChessAI.*, Game.*, CMakeLists.txt, or UI files.
-
-Existing Context / Interfaces to Use:
-- `src/core/ChessTypes.h` already defines `enum TranspositionFlag { EXACT, LOWERBOUND, UPPERBOUND };`. Use a distinct `enum TTFlag : uint8_t` in `TranspositionTable.h` to avoid name collisions.
-- `Move` (`src/core/Move.h`) has public fields `Squares start`, `Squares end`, and `char targetPromotion` (`'\0'` if none, or `'Q','R','B','N','q','r','b','n'`).
-- `CMakeLists.txt` automatically globs `src/tests/unit/*.cpp`.
-
-Step-by-Step Implementation Rules:
-1. In `src/core/TranspositionTable.h`:
-   - Define `constexpr int MATE_SCORE = 30000;` and `constexpr int MATE_THRESHOLD = 29000;`.
-   - Define `enum TTFlag : uint8_t { TT_NONE = 0, TT_EXACT = 1, TT_LOWERBOUND = 2, TT_UPPERBOUND = 3 };`.
-   - Define `struct alignas(16) TTEntry { uint64_t key = 0; int16_t score = 0; int16_t eval = 0; uint16_t move = 0; uint8_t depth = 0; uint8_t flag = TT_NONE; };` and `static_assert(sizeof(TTEntry) == 16, "TTEntry must be exactly 16 bytes");`.
-   - Implement `inline uint16_t packMove(const Move& m)` encoding bits 0..5 = `start`, bits 6..11 = `end`, bits 12..14 = promo code (`0=none, 1=KNIGHT, 2=BISHOP, 3=ROOK, 4=QUEEN`).
-   - Implement `inline void unpackMove(uint16_t packed, Squares& start, Squares& end, char& promoChar, Colors sideToMove)` returning uppercase `'N','B','R','Q'` for `WHITE`, lowercase for `BLACK`, and `'\0'` for `0`.
-   - Update `TranspositionTable` public API:
-     - `explicit TranspositionTable(size_t numEntries = (1 << 20));`
-     - `void resize(size_t numEntries);`
-     - `void clear();`
-     - `void store(uint64_t key, int depth, int score, int eval, TTFlag flag, uint16_t move, int ply);`
-     - `bool probe(uint64_t key, int depth, int alpha, int beta, int& outScore, uint16_t& outMove, int ply) const;`
-2. In `src/core/TranspositionTable.cpp`:
-   - Enforce power-of-2 `tableSize` (round down to nearest power of 2, minimum 1) and index exclusively via `key & (tableSize - 1)` (never `%`).
-   - In `store`: normalize mate scores before storing (`if (score > MATE_THRESHOLD) score += ply; else if (score < -MATE_THRESHOLD) score -= ply;`) and cast explicitly to `int16_t` / `uint8_t` with zero `/W4` narrowing warnings.
-   - In `probe`: if `entry.key != key`, return `false`. On key match, ALWAYS set `outMove = entry.move;`. Only return `true` if `entry.depth >= depth` AND (`entry.flag == TT_EXACT`, or `entry.flag == TT_LOWERBOUND && normScore >= beta`, or `entry.flag == TT_UPPERBOUND && normScore <= alpha`), after denormalizing mate scores (`if (s > MATE_THRESHOLD) s -= ply; else if (s < -MATE_THRESHOLD) s += ply;`).
-3. Create `src/tests/unit/TestTT.cpp` (`#include <catch2/catch_test_macros.hpp>`) testing:
-   - `sizeof(TTEntry) == 16`.
-   - `packMove`/`unpackMove` round-trip for normal moves and promotions (both colors).
-   - `store`/`probe` for `TT_EXACT`, `TT_LOWERBOUND`, `TT_UPPERBOUND`, and shallow-depth miss still setting `outMove`.
-   - Mate normalization: storing `MATE_SCORE - 5` at `ply = 5` and probing at `ply = 3` returns `MATE_SCORE - 3`.
-4. Do NOT leave `TranspositionEntry` references, `// TODO` comments, or compiler warnings.
-
-Verification & Done Criteria:
-Run in PowerShell:
-  Set-ExecutionPolicy Bypass -Scope Process
-  .\build.ps1 -CleanApp
-  .\build\Release\ChessEngineTests.exe
-Build must succeed with 0 warnings and all Catch2 tests (including `TestTT`) must PASS.
-```
-
----
 
 ### Task 3 (Sub-Phase 3.2): Incremental Zobrist Hashing in `Board`
 - [ ] Upgrade `Zobrist.h` to C++17 `inline` keys with SplitMix64 `init()`, wire incremental XOR updates into `Board::makeMove`, and add `TestZobrist.cpp`.
@@ -223,7 +172,7 @@ Step-by-Step Implementation Rules:
    - `void makeNullMove()`: push `currentState` to `stateHistory`, save `oldEp = currentState.epSquare`, set `currentState.epSquare = INVALID`, if `oldEp != INVALID` XOR `Zobrist::enPassantKeys[oldEp % 8]`, toggle `fen.activeColor`, XOR `Zobrist::sideToMoveKey`.
    - `void undoNullMove()`: pop `prevState` from `stateHistory`, set `currentState = prevState`, toggle `fen.activeColor`.
 2. In `src/core/ChessAI.h` and `src/core/ChessAI.cpp`:
-   - Add members: `TranspositionTable tt;`, `uint16_t killerMoves[64][2]{};`, `int historyTable[2][64][64]{};`.
+   - Add members: `TranspositionTable tt{1 << 20};` (note: `TranspositionTable` constructor requires a size argument), `uint16_t killerMoves[64][2]{};`, `int historyTable[2][64][64]{};`.
    - Implement `int negamaxPVS(Board* board, int depth, int alpha, int beta, int ply, bool allowNull)`:
      - If `depth <= 0`, return `quiescenceSearch(board, alpha, beta, ply);`.
      - Increment `nodesSearched`. Save `int origAlpha = alpha;`.

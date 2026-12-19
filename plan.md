@@ -17,13 +17,11 @@ The following foundational architecture and Level 1–3.2 milestones are **verif
 ## Audit Findings & Guardrails
 
 ### Residual Debt & Incomplete Items Flagged During Audit
-1. **Incomplete / Buggy Task 4A State (Must Fix in Task 4A-1 & Task 4A-2 Before Task 4B):**
-   - `src/core/ChessAI.h` still contains a duplicate `#ifndef CHESS_AI_H ... #endif` block at lines 76–280, plus legacy `class Piece;`, `pvNode`, `RootMoveTask`, `evaluateRootMove`, and `getPsqtModifier(Board*, Piece*)` in lines 1–69.
-   - `src/core/ChessAI.cpp:330` still defines `getPsqtModifier(Board*, Piece*)`, and `ChessAI.cpp` line ~380 has `// TODO` in `calculateProtectionScore` (to be removed in Task 8).
+1. **Remaining Task 4A-2 Bugs in `ChessAI.cpp` (Must Fix Before Task 4B):**
    - `Board::generatePseudoLegalMoves` does NOT populate `Move::pieceCaptured` or `Move::piecePromoted` (it only sets `pieceMoved`, `start`, `end`, `targetPromotion`, `isEnPassant`). Because `ChessAI.cpp` checks `m.pieceCaptured != NUM_PIECES || m.piecePromoted != NUM_PIECES`, `quiescenceSearch` currently searches **zero** captures/promotions and `getMvvLvaScore` always returns `0`.
    - `quiescenceSearch` also ignores `inCheck` and `moveList.empty()` (checkmate/stalemate), and `negamax` checks `board->getGameStatus()` and uses `WIN_SCORE` (25000) / `INT_MIN` instead of `MATE_SCORE` (30000) / `-31000`.
-2. **Levels 3.3–3.4, 4, and 5 (Not Started):**
-   - `ChessAI` still uses two-sided `miniMax` + `std::async` + `board->clone()` and legacy static evaluation.
+   - `ChessAI.cpp` still has `// TODO` in `calculateProtectionScore` (to be removed in Task 8).
+2. **Levels 3.3–3.4, 4, and 5 (Not Started / In Progress):**
    - `Evaluation.h/.cpp`, `SearchPool.h/.cpp`, `UCI.h/.cpp`, `TestSearch.cpp`, `TestEval.cpp`, and `.github/workflows/ci.yml` do not exist yet.
 
 ### Mandatory Repository Guardrails (All Junior Agents Must Obey)
@@ -43,40 +41,6 @@ The following foundational architecture and Level 1–3.2 milestones are **verif
 ---
 
 ## Remaining Atomic Tasks (Ordered by Dependency)
-
-### Task 4A-1 (Sub-Phase 3.3a-1): Clean `ChessAI.h` & Remove `getPsqtModifier` from `ChessAI.cpp`
-- [ ] Overwrite `ChessAI.h` cleanly (single guard, no `Piece*`, no `pvNode`/`RootMoveTask`/`evaluateRootMove`) and remove `getPsqtModifier` from `ChessAI.cpp`.
-
-```text
-Objective: Overwrite ChessAI.h with a single clean class declaration (removing the duplicate header block, Piece*, pvNode, RootMoveTask, evaluateRootMove, and getPsqtModifier) and remove getPsqtModifier from ChessAI.cpp.
-
-Allowed Files (Strict Scope):
-- Read/Edit: src/core/ChessAI.h, src/core/ChessAI.cpp
-- FORBIDDEN: Do NOT edit Board.h, Board.cpp, Game.*, UI files, CMakeLists.txt, or any other functions in ChessAI.cpp.
-
-Existing Context / Interfaces to Use:
-- `src/core/ChessAI.h` currently has 280 lines with two `#ifndef CHESS_AI_H` blocks. Use `write_file` with `Overwrite: true` to replace `src/core/ChessAI.h` cleanly.
-- `src/core/ChessAI.cpp` lines 323-336 define `int ChessAI::getPsqtModifier(Board* board, Piece* piece)`.
-
-Step-by-Step Implementation Rules:
-1. Overwrite `src/core/ChessAI.h` (`Overwrite: true`) with ONLY the following clean header:
-   - Single `#ifndef CHESS_AI_H` / `#define CHESS_AI_H` ... `#endif // CHESS_AI_H`.
-   - Includes: `<atomic>`, `<vector>`, `"core/ChessTypes.h"`, `"core/EvaluationTypes.h"`, `"core/Move.h"`.
-   - Forward declaration: `class Board;` (NO `class Piece;`).
-   - `public`: `ChessAI(Colors colorIn, int depthIn);`, `~ChessAI();`, `void setDepth(int strength);`, `Move getBestMove(Board *boardIn, Colors color);`.
-   - `private` fields: `int DEPTH;`, `std::atomic<int> nodesSearched;`, `Colors aiPlayer;`, `mvVector lastPV;`.
-   - `private` methods: `int evaluateSideToMove(Board* board);`, `int getMvvLvaScore(Board* board, const Move& move) const;`, `int quiescenceSearch(Board* board, int alpha, int beta, int ply);`, `int negamax(Board* board, int depth, int alpha, int beta, int ply);`, `int evaluateBoard(Board* board);`, `int calculateMaterialScore(Board* board);`, `bool isEndgame(Board* board);`, `int calculateMobilityScore(Board* board);`, `int calculateProtectionScore(Board* board);`, `int calculateCheckScore(Board* board);`, `int calculateEndgameScore(Board* board);`.
-2. In `src/core/ChessAI.cpp`, delete ONLY `ChessAI::getPsqtModifier(Board* board, Piece* piece)` and its docblock (lines 323-336). Do not touch any other function in `ChessAI.cpp` yet.
-
-Verification & Done Criteria:
-Run in PowerShell:
-  Set-ExecutionPolicy Bypass -Scope Process
-  .\build.ps1 -CleanApp
-  .\build\Release\ChessEngineTests.exe
-Build must succeed with 0 warnings and all 94 existing Catch2 assertions must PASS.
-```
-
----
 
 ### Task 4A-2 (Sub-Phase 3.3a-2): Fix Search Logic in `ChessAI.cpp`
 - [ ] Fix `getMvvLvaScore`, `quiescenceSearch`, `negamax`, and `getBestMove` in `src/core/ChessAI.cpp`.

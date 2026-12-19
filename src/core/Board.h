@@ -193,6 +193,19 @@ public:
      */
     Board *clone();
 
+    /**
+     * @brief Returns the active side to move.
+     * @return Colors WHITE or BLACK.
+     */
+    inline Colors getSideToMove() const { return fen.activeColor; }
+
+    /**
+     * @brief Returns the bitboard for a given piece type.
+     * @param pt PieceTypes enum.
+     * @return Bitboard Bitboard representation of piece type.
+     */
+    inline Bitboard getPieceBB(PieceTypes pt) const { return pieceBB[pt]; }
+
     // ----- Inline Bitboard Query Helpers -----
 
     /**

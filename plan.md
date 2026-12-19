@@ -2,28 +2,27 @@
 
 ## Completed Summary
 
-The following foundational architecture and Level 1–3.1 milestones are **verified complete** in the codebase (`build/Release/ChessEngine.exe` and `build/Release/ChessEngineTests.exe` compile with 0 warnings under `/W4`, all 51 Catch2 assertions across 5 test cases pass, and Perft depth 1–3 passes at ~2.01M NPS):
+The following foundational architecture and Level 1–3.2 milestones are **verified complete** in the codebase (`build/Release/ChessEngine.exe` and `build/Release/ChessEngineTests.exe` compile with 0 warnings under `/W4`, all 94 Catch2 assertions across 6 test cases pass, and Perft depth 1–3 passes at ~2.09M NPS):
 
 * **Build, Tooling & Quality Gates:** `CMakeLists.txt` (C++17, `/W4` / `-Wall -Wextra -Wpedantic`, `ENABLE_SANITIZERS`, SFML 2.6.1, Catch2 v3.5.2), `.clang-format`, and `build.ps1` (with `$LASTEXITCODE` checks and `-CleanApp`) are in place.
 * **Bitboard Core & Attack Tables:** `src/core/Bitboard.h/.cpp`, `src/core/Attacks.h/.cpp` (with `Attacks::initAttacks()` idempotency guard), and `src/core/MoveList.h` (`MoveList`, `StateInfo`) are implemented using Big-Endian Rank-File (`A8=0..H1=63`).
 * **Bitboard Board State & Move Generation:** `Board` (`src/core/Board.h/.cpp`) maintains `pieceBB[NUM_PIECES]`, `colorBB[2]`, `stateHistory`, and `currentState`, and implements `generatePseudoLegalMoves`, `generateLegalMoves`, `makeMove`, `undoMove`, `isSquareAttacked`, `isInCheck`, `getKingSquare`, `getPieceTypeAt`, `getPieceColorAt`, `getPieceCharAt`, and `isSquareEmpty`.
 * **UI & Legacy `Piece*` Decoupling:** `Move` (`src/core/Move.h/.cpp`), `Game` (`src/core/Game.cpp`), `ChessGraphics` (`src/ui/ChessGraphics.cpp`), `Board.h`, and `PerfTest.cpp` are decoupled from `Piece*`; `src/pieces` is removed from `CMakeLists.txt` sources and include directories.
-* **Unit & Perft Test Suites:** `TestFen.cpp`, `TestBoardState.cpp`, `TestMoveGen.cpp`, `TestBitboards.cpp`, and `TestTT.cpp` (`src/tests/unit/`) pass; `PerfTest` (`src/tests/PerfTest.cpp`) passes all 6 standard positions.
+* **Unit & Perft Test Suites:** `TestFen.cpp`, `TestBoardState.cpp`, `TestMoveGen.cpp`, `TestBitboards.cpp`, `TestTT.cpp`, and `TestZobrist.cpp` (`src/tests/unit/`) pass; `PerfTest` (`src/tests/PerfTest.cpp`) passes all 6 standard positions.
 * **Transposition Table:** `src/core/TranspositionTable.h/.cpp` implements 16-byte `alignas(16) TTEntry`, `TTFlag`, `packMove`/`unpackMove`, power-of-2 bitmask indexing, `store`/`probe`, and mate-score normalization (`MATE_SCORE = 30000`, `MATE_THRESHOLD = 29000`). Note: `TranspositionTable(size_t size)` has no default argument, so member instances must be initialized with a size (e.g., `tt(1 << 20)`).
+* **Zobrist Hashing:** `src/core/Zobrist.h` provides `#pragma once`, C++17 `inline` key tables, and `Zobrist::init()`; `Board` (`src/core/Board.h/.cpp`) maintains `currentState.zobristKey` incrementally in `makeMove()` / `undoMove()` and exposes `computeZobristKey()` and `getZobristKey()`.
 
 ---
 
 ## Audit Findings & Guardrails
 
 ### Residual Debt & Incomplete Items Flagged During Audit
-1. **Remaining Legacy `ChessAI` & `Board` Cleanup (Scheduled in Tasks 3, 4, and 8):**
-   - `src/core/Board.h:293` still has an unused `uint64_t zobristKey;` member alongside `currentState.zobristKey` (to be removed in Task 3).
+1. **Remaining Legacy `ChessAI` Cleanup (Scheduled in Tasks 4 and 8):**
    - `src/core/ChessAI.h:24`, `src/core/ChessAI.cpp:18,522` still reference `class Piece;`, `#include "pieces/Piece.h"`, and stub `getPsqtModifier(Board*, Piece*)` (to be removed in Task 4).
    - `src/core/ChessAI.cpp:580` has `// TODO - Check for friendly pieces in the move list` inside `calculateProtectionScore` (to be removed in Task 8).
-2. **Levels 3.2–3.4, 4, and 5 (Not Started):**
-   - `Zobrist.h` lacks `#pragma once` and uses `static` arrays instead of C++17 `inline` variables.
+2. **Levels 3.3–3.4, 4, and 5 (Not Started):**
    - `ChessAI` still uses two-sided `miniMax` + `std::async` + `board->clone()` and legacy static evaluation.
-   - `Evaluation.h/.cpp`, `SearchPool.h/.cpp`, `UCI.h/.cpp`, `TestZobrist.cpp`, `TestSearch.cpp`, `TestEval.cpp`, and `.github/workflows/ci.yml` do not exist yet.
+   - `Evaluation.h/.cpp`, `SearchPool.h/.cpp`, `UCI.h/.cpp`, `TestSearch.cpp`, `TestEval.cpp`, and `.github/workflows/ci.yml` do not exist yet.
 
 ### Mandatory Repository Guardrails (All Junior Agents Must Obey)
 * **Square Indexing (BERF):** `A8 = 0, B8 = 1, ..., H8 = 7`, `A1 = 56, ..., H1 = 63`, `INVALID = 64` (`src/core/ChessTypes.h`).
@@ -42,62 +41,6 @@ The following foundational architecture and Level 1–3.1 milestones are **verif
 ---
 
 ## Remaining Atomic Tasks (Ordered by Dependency)
-
-### Task 3 (Sub-Phase 3.2): Incremental Zobrist Hashing in `Board`
-- [ ] Upgrade `Zobrist.h` to C++17 `inline` keys with SplitMix64 `init()`, wire incremental XOR updates into `Board::makeMove`, and add `TestZobrist.cpp`.
-
-```text
-Objective: Add C++17 inline Zobrist keys with deterministic initialization and wire incremental Zobrist hashing into Board with unit tests.
-
-Allowed Files (Strict Scope):
-- Read: src/core/MoveList.h, src/core/ChessTypes.h
-- Read/Edit: src/core/Zobrist.h, src/core/Board.h, src/core/Board.cpp
-- Create: src/tests/unit/TestZobrist.cpp
-- FORBIDDEN: Do NOT edit ChessAI.*, Game.*, CMakeLists.txt, or UI files.
-
-Existing Context / Interfaces to Use:
-- `src/core/Zobrist.h` currently has no `#pragma once` and declares `static` arrays `pieceKeys[2][6][64]`, `sideToMoveKey`, `castlingKeys[16]`, `enPassantKeys[8]`, `initialized` inside `namespace Zobrist`.
-- `Board` (`src/core/Board.h:293`) has an unused `uint64_t zobristKey;` member alongside `StateInfo currentState;` (`currentState.zobristKey`).
-- `Board::makeMove(Move move)` (`src/core/Board.cpp:1028-1106`) already computes `us`, `them`, `pt`, `captured`, `oldEp`, and updates `pieceBB`, `colorBB`, `currentState.epSquare`, and `currentState.castlingRights`.
-
-Step-by-Step Implementation Rules:
-1. In `src/core/Zobrist.h`:
-   - Add `#pragma once` at the top.
-   - Convert `static` variables in `namespace Zobrist` to C++17 `inline` variables (`pieceKeys[2][6][64]{}`, `sideToMoveKey = 0ULL`, `castlingKeys[16]{}`, `enPassantKeys[8]{}`, `initialized = false`).
-   - Add `inline void init()` guarded by `if (initialized) return; initialized = true;` populating all keys via a deterministic SplitMix64 PRNG with a fixed seed (e.g., `0x123456789ABCDEF0ULL`).
-2. In `src/core/Board.h`:
-   - Remove the unused `uint64_t zobristKey;` member (line 293).
-   - Declare public methods:
-     - `uint64_t computeZobristKey() const;`
-     - `inline uint64_t getZobristKey() const { return currentState.zobristKey; }`
-3. In `src/core/Board.cpp`:
-   - `#include "core/Zobrist.h"` and call `Zobrist::init();` inside `Board::initializeBoard()`.
-   - Implement `Board::computeZobristKey() const`: XOR `Zobrist::pieceKeys[color][pt][sq]` for all occupied squares `0..63`, XOR `Zobrist::sideToMoveKey` if `fen.activeColor == BLACK`, XOR `Zobrist::castlingKeys[currentState.castlingRights & 0xF]`, and XOR `Zobrist::enPassantKeys[currentState.epSquare % 8]` if `currentState.epSquare != INVALID`.
-   - At the end of `Board::initializeBoard()`, set `currentState.zobristKey = computeZobristKey();`.
-   - In `Board::makeMove(Move move)`, incrementally update `currentState.zobristKey` via XORs (do NOT call `computeZobristKey()` inside `makeMove()`):
-     - Save `uint8_t oldCastling = currentState.castlingRights;` before updating castling rights.
-     - If `oldEp != INVALID`, XOR `Zobrist::enPassantKeys[oldEp % 8]`.
-     - If `move.targetPromotion != '\0'`, XOR `pieceKeys[us][PAWN][move.start]` and `pieceKeys[us][promoType][move.end]`; else XOR `pieceKeys[us][pt][move.start]` and `pieceKeys[us][pt][move.end]`.
-     - If `captured != NUM_PIECES`, XOR `pieceKeys[them][captured][move.end]`.
-     - If en passant (`pt == PAWN && move.end == oldEp`), XOR `pieceKeys[them][PAWN][epCapSq]`.
-     - If castling (`pt == KING && std::abs((int)move.start - (int)move.end) == 2`), XOR `pieceKeys[us][ROOK][rookStart]` and `pieceKeys[us][ROOK][rookEnd]`.
-     - After updating `currentState.epSquare` and `currentState.castlingRights`, XOR `enPassantKeys[currentState.epSquare % 8]` (if `!= INVALID`), `castlingKeys[oldCastling]`, `castlingKeys[currentState.castlingRights]`, and `sideToMoveKey`.
-   - In `Board::undoMove()`, `currentState = prevState;` restores `zobristKey` automatically.
-4. Create `src/tests/unit/TestZobrist.cpp` (`#include <catch2/catch_test_macros.hpp>`) verifying:
-   - `makeMove` + `undoMove` restores exact `getZobristKey()`, and `getZobristKey() == computeZobristKey()` holds after normal moves, captures, castling, en passant, and promotions.
-   - Transposition test: `1. Nf3 Nf6 2. Nc3 Nc6` and `1. Nc3 Nc6 2. Nf3 Nf6` produce identical `getZobristKey()`.
-5. Do NOT leave `// TODO` comments or compiler warnings.
-
-Verification & Done Criteria:
-Run in PowerShell:
-  Set-ExecutionPolicy Bypass -Scope Process
-  .\build.ps1 -CleanApp
-  .\build\Release\ChessEngineTests.exe
-  .\build\Release\ChessEngine.exe --perft 3
-Build must succeed with 0 warnings, all Catch2 tests (including `TestZobrist`) must PASS, and all 6 perft depth 3 positions must PASS.
-```
-
----
 
 ### Task 4 (Sub-Phase 3.3): Quiescence Search, Negamax Core & MVV-LVA in `ChessAI`
 - [ ] Replace `ChessAI::miniMax`/`board->clone()` with single-board Negamax, Quiescence Search, MVV-LVA capture ordering, and `TestSearch.cpp`.

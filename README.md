@@ -12,14 +12,22 @@ Currently, this repository serves as a playground and learning environment for e
 
 ## Project Structure & Architecture
 
-- **`main.cpp`**: Entry point for running games or performance benchmarking.
-- **`src/core/Board.cpp / Board.h`**: Core board state representation, move generation, execution, and validation.
+- **`src/main.cpp`**: Entry point for launching the SFML GUI or running CLI Perft benchmarks (`--perft`, `--fen`, `--help`).
+- **`src/core/ChessTypes.h`**: Core enums (`Colors`, `PieceTypes`, `Squares` in BERF layout) and shared constants.
+- **`src/core/Bitboard.cpp / Bitboard.h`**: 64-bit bitboard primitives, masks, bit manipulation helpers, and debug printing.
+- **`src/core/Attacks.cpp / Attacks.h`**: Precomputed attack tables for knights, kings, pawns, and sliding pieces.
+- **`src/core/MoveList.h`**: Stack-allocated `MoveList` and `StateInfo` undo history struct.
+- **`src/core/Board.cpp / Board.h`**: Bitboard board state representation, legal/pseudo-legal move generation, `makeMove`/`undoMove`, and incremental Zobrist key updates.
 - **`src/core/Move.cpp / Move.h`**: Move encoding and decoding logic.
-- **`src/core/ChessAI.cpp / ChessAI.h`**: Minimax / Alpha-Beta search AI, move ordering, and evaluation functions.
+- **`src/core/Zobrist.h`**: Zobrist hashing key tables and initialization.
+- **`src/core/TranspositionTable.cpp / TranspositionTable.h`**: 16-byte cache-aligned `TTEntry` hash table with packed moves and mate-score normalization.
+- **`src/core/ChessAI.cpp / ChessAI.h`**: Negamax / Alpha-Beta search AI, Quiescence search, MVV-LVA capture ordering, and static evaluation (`EvaluationTypes.h`, `PieceSquareTables.inc`).
 - **`src/core/Fen.cpp / Fen.h`**: FEN string import and export.
-- **`src/tests/PerfTest.cpp / PerfTest.h`**: Performance (`perft`) testing suite validating move generator correctness and node counts against standard chess positions.
 - **`src/core/Game.cpp / Game.h`**: Game loop management and user interaction.
+- **`src/core/Logger.cpp / Logger.h`**: Logging utilities.
 - **`src/ui/ChessGraphics.cpp / ChessGraphics.h`**: Graphical interface rendering / display utilities.
+- **`src/tests/PerfTest.cpp / PerfTest.h`**: Performance (`perft`) testing suite validating move generator correctness and node counts against standard chess positions.
+- **`src/tests/unit/`**: Catch2 v3 unit test suite (`TestBitboards.cpp`, `TestBoardState.cpp`, `TestFen.cpp`, `TestMoveGen.cpp`, `TestSearch.cpp`, `TestTT.cpp`, `TestZobrist.cpp`).
 
 ---
 
@@ -39,7 +47,7 @@ Currently, this repository serves as a playground and learning environment for e
 1. **Prerequisites**:
    - CMake (v3.20+)
    - C++17 Compiler (MSVC, GCC, or Clang)
-   - SFML library (installed via vcpkg or system package manager)
+   - SFML 2.6.1 and Catch2 v3.5.2 (automatically fetched via CMake `FetchContent`, or SFML via vcpkg / system package manager)
 
 2. **Build using PowerShell (Windows)**:
    ```powershell
@@ -65,13 +73,19 @@ Currently, this repository serves as a playground and learning environment for e
    ./build.sh --clean
    ```
 
-4. **Run Executable**:
-   - Windows: `.\build\Release\ChessEngine.exe`
-   - Linux/macOS: `./build/ChessEngine`
+4. **Run Executables**:
+   - **Windows**: `.\build\Release\ChessEngine.exe` and `.\build\Release\ChessEngineTests.exe`
+   - **Linux/macOS**: `./build/ChessEngine` and `./build/ChessEngineTests`
 
-### Running Perft Tests & Game Modes
+### Running Unit Tests, Perft Benchmarks & Game Modes
 
-ChessEngine supports both graphical and command-line interfaces for playing games and running performance tests:
+ChessEngine supports unit testing via Catch2, graphical gameplay, and command-line Perft benchmarking:
+
+- **Run Catch2 Unit Tests (`ChessEngineTests`)**:
+  ```powershell
+  # Run all 7 unit test suites (98 assertions)
+  .\build\Release\ChessEngineTests.exe
+  ```
 
 - **Launch GUI (Human vs Human, Human vs AI, AI vs AI)**:
   ```powershell
@@ -115,22 +129,19 @@ To track performance improvements across optimizations (bitboard board represent
 
 ## Future Improvements
 
-As part of our agentic workflow roadmap (see [plan.md](plan.md)), we methodically inspect the codebase and plan the following remaining enhancements and future improvements:
+As part of our agentic workflow roadmap (see [plan.md](plan.md)), foundational bitboard move generation, incremental Zobrist hashing, the 16-byte `TranspositionTable`, Catch2 unit tests (`TestBitboards`, `TestBoardState`, `TestFen`, `TestMoveGen`, `TestSearch`, `TestTT`, `TestZobrist`), and initial `ChessAI` negamax/quiescence fixes are complete. The following enhancements remain planned:
 
 1. **Search & AI Optimizations**:
-   * **16-Byte Transposition Table & Incremental Zobrist Hashing**: Upgrade the unintegrated `TranspositionTable` / `Zobrist` prototypes to a compact 16-byte `TTEntry` contract with mate-score ply normalization, and wire incremental Zobrist hashing into `Board::makeMove()` / `Board::undoMove()`.
-   * **Iterative Deepening, PVS, NMP & LMR**: Upgrade fixed-depth `miniMax` to iterative deepening with Principal Variation Search (PVS), Null Move Pruning (NMP), and Late Move Reductions (LMR), replacing `Board::clone()` in recursive search with single-board `makeMove()`/`undoMove()`.
-   * **Quiescence Search & Advanced Move Ordering**: Extend leaf-node evaluations with quiescence search (with delta pruning and check evasions) to eliminate the horizon effect, and sort moves using TT hash move, MVV-LVA captures, killer moves, and history heuristics.
+   * **Iterative Deepening, PVS, NMP, LMR & TT Integration**: Wire the already-implemented `TranspositionTable` and `Board::getZobristKey()` into `ChessAI`, add `makeNullMove`/`undoNullMove` to `Board`, and upgrade `negamax` to Iterative Deepening with Principal Variation Search (PVS), Null Move Pruning (NMP), Late Move Reductions (LMR), and Killer/History move ordering.
 
 2. **Advanced Evaluation & Heuristics**:
-   * **Tapered Evaluation**: Replace static evaluation tables with phased middlegame/endgame PeSTO-style piece-square tables and smooth phase interpolation (`Evaluation::evaluate`).
+   * **Tapered Evaluation (`Evaluation.h/.cpp`)**: Replace static evaluation and the remaining `ChessAI::calculateProtectionScore()` stub with phased middlegame/endgame PeSTO-style piece-square tables and smooth phase interpolation (`Evaluation::evaluate`).
    * **Pawn Structure, Bishop Pair & Rook Open Files**: Add bitboard-based scoring for doubled/isolated/passed pawns, bishop pair bonuses, and open/semi-open rook files.
-   * **Complete Protection & PSQT Evaluation**: Replace the currently stubbed `ChessAI::calculateProtectionScore()` and `ChessAI::getPsqtModifier()` (which return `0`) and remove residual `src/pieces/Piece.h` includes from `ChessAI` and `PerfTest`.
 
 3. **Performance & Parallel Search**:
-   * **Lazy SMP Multithreaded Search (`SearchPool`)**: Upgrade the current `std::async` + `Board::clone()` root parallelism in `ChessAI::getBestMove()` to a persistent `SearchPool` with worker threads sharing a lockless `TranspositionTable`.
+   * **Lazy SMP Multithreaded Search (`SearchPool`)**: Upgrade root parallelism in `ChessAI::getBestMove()` to a persistent `SearchPool` with worker threads sharing a lockless `TranspositionTable`.
 
 4. **Testing, Benchmarking & Tooling**:
-   * **Expanded Unit Test Coverage**: Add Catch2 unit tests for the 16-byte Transposition Table, incremental Zobrist hashing/transpositions, and tapered evaluation (`TestTT.cpp`, `TestZobrist.cpp`, `TestEval.cpp`).
+   * **Evaluation Unit Tests (`TestEval.cpp`)**: Add Catch2 unit tests covering tapered evaluation and positional scoring terms.
    * **UCI Protocol Support**: Universal Chess Interface (UCI) protocol support (`--uci`) for seamless integration with external chess GUIs (Arena, CuteChess, Lichess bot, etc.).
    * **Automated Regression CI**: Add a GitHub Actions workflow (`.github/workflows/ci.yml`) to build on Linux/Windows and run `ChessEngineTests` and `ChessEngine --perft 4` on every commit.
